@@ -17,7 +17,7 @@ Short version for the lab PC: [Quick start](../README.md#quick-start) in the roo
 | ROS 2 | Jazzy Jalisco | Humble Hawksbill |
 | Gazebo | Harmonic (gz-sim 8), from the ROS repository | Harmonic (gz-sim 8), from the OSRF repository; bridge `ros_gz` built from source |
 | Python | 3.12 | 3.10 |
-| Applications | Gazebo, RViz, teleoperation GUI, launch manager, lab session programs | Driver, sensors and EKF; LiDAR avoidance, SLAM, Nav2 and lane keeping on the physical robot; Gazebo with a monitor attached to the Jetson |
+| Applications | Gazebo, RViz, teleoperation GUI, launch manager, lab session programs | Driver, sensors and EKF; LiDAR avoidance, SLAM, Nav2, lane keeping and object detection on the physical robot; Gazebo with a monitor attached to the Jetson |
 | Procedure | [Lab PC](#lab-pc-ubuntu-2404-and-ros-2-jazzy) | [Robot](#robot-jetson-orin-nano-and-ros-2-humble) |
 
 Each machine runs the ROS 2 release of its Ubuntu version. JetPack 6, the
@@ -32,7 +32,7 @@ Conditions for the communication between the two releases:
 [Interoperability of Humble and Jazzy](#interoperability-of-humble-and-jazzy).
 
 > **The repository is the workspace root**, on both machines. It contains
-> `src/` with all six packages and is cloned as `~/ros2_ws`, not into
+> `src/` with all seven packages and is cloned as `~/ros2_ws`, not into
 > `~/ros2_ws/src` or another subdirectory of an existing workspace
 > ([Repository](#repository-1)).
 
@@ -132,8 +132,9 @@ An existing `~/ros2_ws`, for example a workspace created by hand, makes
 `git clone` fail; it is moved aside first (`mv ~/ros2_ws ~/ros2_ws_old`).
 Procedure and failure mode: [Repository](#repository-1) in the robot section.
 Check: `git -C ~/ros2_ws remote -v` shows this repository, and
-`ls ~/ros2_ws/src` lists `cobraflex`, `cobraflex_launch_gui`, `cobraflex_rl`,
-`cobraflex_safety_msgs`, `cobraflex_teleop_gui` and `safety_cage`.
+`ls ~/ros2_ws/src` lists `cobraflex`, `cobraflex_detection`,
+`cobraflex_launch_gui`, `cobraflex_rl`, `cobraflex_safety_msgs`,
+`cobraflex_teleop_gui` and `safety_cage`.
 
 ### Build
 
@@ -158,6 +159,21 @@ Automatic sourcing in every new terminal:
 ```bash
 echo "source ~/ros2_ws/install/setup.bash" >> ~/.bashrc
 ```
+
+### Object detection runtime
+
+`cobraflex_detection` executes its model with ONNX Runtime, which has no apt
+package on Ubuntu 24.04:
+
+```bash
+sudo apt install -y python3-pip
+pip install --user --break-system-packages onnxruntime
+```
+
+Ubuntu 24.04 marks the system Python as externally managed (PEP 668);
+`--user` installs into `~/.local` and replaces no apt package. The CPU build is
+sufficient for the simulation. The model is exported once, as described in the
+[README of the package](../src/cobraflex_detection/README.md#modelo).
 
 ---
 
@@ -312,8 +328,9 @@ git -C ~/ros2_ws remote -v   # origin …/snchz46/Waveshare-Cobra-Flex-ROS2-Auto
 ls ~/ros2_ws/src
 ```
 
-`ls ~/ros2_ws/src` lists `cobraflex`, `cobraflex_launch_gui`, `cobraflex_rl`,
-`cobraflex_safety_msgs`, `cobraflex_teleop_gui` and `safety_cage`; after
+`ls ~/ros2_ws/src` lists `cobraflex`, `cobraflex_detection`,
+`cobraflex_launch_gui`, `cobraflex_rl`, `cobraflex_safety_msgs`,
+`cobraflex_teleop_gui` and `safety_cage`; after
 [Hardware dependencies](#hardware-dependencies) and
 [Gazebo Harmonic on the robot](#gazebo-harmonic-on-the-robot), also
 `sllidar_ros2`, `zed-ros2-wrapper` and `ros_gz`.
@@ -525,6 +542,28 @@ echo "source ~/ros2_ws/install/setup.bash" >> ~/.bashrc
 - A single package is rebuilt with `--packages-select <package>`; the
   complete compiler output is shown with `--event-handlers console_direct+`.
 
+### Object detection runtime
+
+On the Jetson, `cobraflex_detection` executes a TensorRT engine through the
+TensorRT Python bindings of JetPack; no further package is installed. The
+engine is built on the Jetson itself, from the ONNX model exported on the lab
+PC ([README of the package](../src/cobraflex_detection/README.md#modelo)):
+
+```bash
+mkdir -p ~/models                                          # robot
+scp ~/models/yolo11n.onnx <user>@<car>:~/models/           # lab PC
+python3 -c "import tensorrt; print(tensorrt.__version__)"  # robot: bindings present
+/usr/src/tensorrt/bin/trtexec --onnx=$HOME/models/yolo11n.onnx \
+  --saveEngine=$HOME/models/yolo11n.engine --fp16          # robot
+```
+
+- A failing `import tensorrt` indicates missing JetPack components:
+  `sudo apt install nvidia-jetpack`.
+- The build takes several minutes. The engine is specific to the GPU and to
+  the TensorRT release, and is built again after a JetPack update.
+- Without TensorRT, the `.onnx` model runs with ONNX Runtime on the CPU
+  (`pip3 install onnxruntime`), which the ZED wrapper and the EKF also use.
+
 ---
 
 ## Interoperability of Humble and Jazzy
@@ -609,6 +648,7 @@ source ~/ros2_ws/install/setup.bash
 # 1. Package list
 ros2 pkg list | grep -E 'cobraflex|safety_cage'
 #    cobraflex
+#    cobraflex_detection
 #    cobraflex_launch_gui
 #    cobraflex_rl
 #    cobraflex_safety_msgs
@@ -634,6 +674,7 @@ source ~/ros2_ws/install/setup.bash
 # 1. Package list
 ros2 pkg list | grep -E 'cobraflex|safety_cage|sllidar_ros2|zed_wrapper|ros_gz'
 #    cobraflex
+#    cobraflex_detection
 #    cobraflex_launch_gui
 #    cobraflex_rl
 #    cobraflex_safety_msgs

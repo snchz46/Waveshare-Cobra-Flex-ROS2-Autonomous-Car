@@ -136,8 +136,8 @@ export DISPLAY=:99
 sleep 2
 
 echo "INFO  ROS 2: $ROS_DISTRO; gz: $(command -v gz || echo missing); ros_gz_sim: $(ros2 pkg prefix ros_gz_sim 2>/dev/null || echo missing)"
-check "package list contains all six packages" bash -c \
-  'for p in cobraflex cobraflex_launch_gui cobraflex_rl cobraflex_safety_msgs cobraflex_teleop_gui safety_cage; do ros2 pkg list | grep -qx "$p" || { echo "missing $p"; exit 1; }; done'
+check "package list contains all seven packages" bash -c \
+  'for p in cobraflex cobraflex_detection cobraflex_launch_gui cobraflex_rl cobraflex_safety_msgs cobraflex_teleop_gui safety_cage; do ros2 pkg list | grep -qx "$p" || { echo "missing $p"; exit 1; }; done'
 
 # ---- static checks (docs/2_USAGE.md §7) ---------------------------------------
 for urdf in "$WS"/src/cobraflex/urdf/my_robot_*.urdf; do
@@ -277,6 +277,10 @@ check "ament_flake8 src/cobraflex" ament_flake8 "$WS/src/cobraflex"
 check "ament_pep257 src/cobraflex" ament_pep257 "$WS/src/cobraflex"
 check "colcon test --packages-select cobraflex" bash -c \
   "cd $WS && colcon test --packages-select cobraflex && colcon test-result --verbose"
+check "ament_flake8 src/cobraflex_detection" ament_flake8 "$WS/src/cobraflex_detection"
+check "ament_pep257 src/cobraflex_detection" ament_pep257 "$WS/src/cobraflex_detection"
+check "colcon test --packages-select cobraflex_detection" bash -c \
+  "cd $WS && colcon test --packages-select cobraflex_detection && colcon test-result --verbose"
 
 echo
 if [ "$FAILED" -ne 0 ]; then echo "Smoke test: FAILED"; else echo "Smoke test: all checks passed"; fi

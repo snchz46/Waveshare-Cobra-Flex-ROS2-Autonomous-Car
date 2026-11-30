@@ -157,11 +157,15 @@ ros2 run cobraflex_launch_gui launch_gui
 # 3b. Lane following: each launch file starts its own world; run one at a time
 ros2 launch cobraflex lane_keeper_gazebo.launch.py      # CV estimator + pure pursuit
 ros2 launch safety_cage lane_following.launch.py        # PD baseline under the safety cage
+
+# 3c. Object detection: own world; the model is exported first
+#     (src/cobraflex_detection/README.md)
+ros2 launch cobraflex_detection object_detection_gazebo.launch.py
 ```
 
 The safety-cage launch requires the Python library `cage` of the thesis
 repository, which this repository does not contain
-([3_ROBOT_OPERATION.md §7.7](docs/3_ROBOT_OPERATION.md#77-components-not-operable-from-this-repository-alone)).
+([3_ROBOT_OPERATION.md §7.8](docs/3_ROBOT_OPERATION.md#78-components-not-operable-from-this-repository-alone)).
 
 Physical robot, commands on the robot over SSH:
 
@@ -186,6 +190,7 @@ Setup: **[docs/1_INSTALLATION.md](docs/1_INSTALLATION.md)** · Simulation:
 | **Navigation** | Nav2: AMCL, NavFn global planner, DWB local controller, costmaps for the 0.266 × 0.188 m footprint | [05](docs/concepts/05_localization_and_navigation.md) |
 | **Obstacle avoidance** | Reactive `/scan` → `/cmd_vel` node with scan timeout | `lidar_avoidance_node` |
 | **Lane perception** | Calibrated CV lane estimator (lateral offset, heading error, curvature); histogram tracker on the CSI camera | [06](docs/concepts/06_lane_perception_and_control.md) |
+| **Object detection** | YOLO detector of vehicles and traffic signs on the ZED Mini images, position from the depth map; TensorRT on the Jetson, ONNX Runtime on the PC; test world with vehicles and stop signs | [`cobraflex_detection`](src/cobraflex_detection/README.md) |
 | **Lane control** | Pure-pursuit steering on the CV estimate, shared by the deployed controller and the evaluation; PD baseline | [`cobraflex_rl`](src/cobraflex_rl/) |
 | **Reinforcement learning** | PPO with a CNN on the lane camera (Stable-Baselines3), Gazebo training environment, domain randomisation, Isaac Sim backend, evaluation tools | [07](docs/concepts/07_reinforcement_learning.md) |
 | **Safety cage** | Runtime monitor between controller and actuators: rules C-01 to C-06, perception supervisor, enforcement and monitoring modes, `/cage_status` | [08](docs/concepts/08_safety_cage.md) |
@@ -429,7 +434,7 @@ list: [`src/cobraflex/worlds/README.md`](src/cobraflex/worlds/README.md).
 ## Repository structure
 
 The repository is the ROS 2 workspace root. It contains `src/`, and
-`colcon build` from the top level builds all six packages.
+`colcon build` from the top level builds all seven packages.
 
 ```text
 .
@@ -464,6 +469,7 @@ The repository is the ROS 2 workspace root. It contains `src/`, and
     │   ├── urdf/                    # Robot descriptions, Gazebo plugins, Isaac USD
     │   └── worlds/                  # SDF worlds
     ├── cobraflex_rl/                # Lane perception, RL training/evaluation, CSI camera node
+    ├── cobraflex_detection/         # Vehicle and traffic-sign detection on the ZED Mini
     ├── safety_cage/                 # Runtime safety monitor
     ├── cobraflex_safety_msgs/       # CageStatus.msg
     ├── cobraflex_teleop_gui/        # Qt teleoperation window
@@ -475,7 +481,8 @@ imports `cobraflex_rl.cv_lane_controller`, and `cobraflex_sensors.launch.xml`
 runs its `csi_camera_node`. The deployed controller and the evaluation
 therefore execute identical code. `cobraflex_teleop_gui` and
 `cobraflex_launch_gui` are separate packages to keep PyQt5 out of the Jetson
-dependencies.
+dependencies, and `cobraflex_detection` keeps the inference runtime (ONNX
+Runtime, TensorRT) out of those of `cobraflex`.
 
 ---
 

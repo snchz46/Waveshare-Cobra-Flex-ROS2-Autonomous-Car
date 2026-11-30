@@ -42,6 +42,7 @@ the degradation level, is the result of interest.
 | --- | --- |
 | `obstacles.world` | Obstacle course; default of `gazebo.launch.py`; SLAM and Nav2 |
 | `straight_road.world` | Straight two-segment road; controller step responses |
+| `traffic_objects.world` | Straight road with vehicles (1:10) and stop signs (1:5) from Gazebo Fuel; test scene of `cobraflex_detection` |
 | `road_carpet.world` | Single road plane |
 | `empty.world` | Ground plane and physics only; URDF bring-up |
 | `test_world.sdf` | Test environment with 14 models |

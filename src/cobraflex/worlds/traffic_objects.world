@@ -1,0 +1,276 @@
+<?xml version="1.0" ?>
+<!-- Test scene of the object detector (cobraflex_detection): a straight road
+     with vehicles and stop signs at laboratory scale.
+
+     Props from Gazebo Fuel (OpenRobotics, CC0), referenced by file URL and
+     scaled down: vehicles 1:10 (hatchback about 0.40 m long, similar to the
+     footprint of the Cobra Flex), stop signs 1:5 (0.12 m octagon, centre
+     0.30 m above the ground, the size of a printed sign on the lab track).
+     gz sim downloads the models at the first start, which therefore requires
+     internet access once; they are cached in ~/.gz/fuel afterwards.
+
+     The stop sign is not included as a Fuel model: its model.sdf assigns the
+     texture through an OGRE material script, which gz-sim does not read, so
+     the included model renders without the sign face. The visual below takes
+     the mesh of the model and applies its texture as a PBR albedo map; the
+     UV coordinates of the mesh place the texture.
+
+     The face of the sign mesh points along -y of the model. Yaw -pi/2 turns
+     it towards -x, i.e. towards the robot, which spawns at the origin facing
+     +x (gazebo.launch.py); the sign on the left side of the road faces the
+     opposite direction of travel.
+
+     Layout (x forward along the road, y left), distances from the origin:
+       stop_sign_right   0.8 m ahead, right edge, facing the robot
+       car_ahead         1.3 m ahead in the right lane, along the road
+       car_parked        1.8 m ahead, left of the road, across the road
+       suv_oncoming      2.2 m ahead in the left lane, turned by 180 deg
+       stop_sign_left    2.4 m ahead, left edge, facing away from the robot
+     At the spawn pose the stop sign on the right, car_ahead and car_parked
+     are inside the field of view of the ZED Mini.
+-->
+<sdf version="1.8">
+  <world name="traffic_objects">
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.8 0.8 0.8 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <attenuation>
+        <range>1000</range>
+        <constant>0.9</constant>
+        <linear>0.01</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>100 100</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.35 0.35 0.35 1</ambient>
+            <diffuse>0.35 0.35 0.35 1</diffuse>
+            <specular>0.05 0.05 0.05 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Road of straight_road.world (6 m x 0.6 m texture), from x = -1 to 5. -->
+    <model name="road">
+      <static>true</static>
+      <pose>2 0 0.001 0 0 0</pose>
+      <link name="road_link">
+        <collision name="road_collision">
+          <geometry>
+            <box>
+              <size>6 0.6 0.01</size>
+            </box>
+          </geometry>
+          <surface>
+            <friction>
+              <ode>
+                <mu>1.2</mu>
+                <mu2>1.2</mu2>
+              </ode>
+            </friction>
+          </surface>
+        </collision>
+        <visual name="road_visual">
+          <geometry>
+            <box>
+              <size>6 0.6 0.01</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <specular>0.05 0.05 0.05 1</specular>
+            <pbr>
+              <metal>
+                <albedo_map>materials/road_straight_2.png</albedo_map>
+                <roughness>0.9</roughness>
+                <metalness>0.0</metalness>
+              </metal>
+            </pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Stop signs, 1:5. Mesh and texture of Fuel "Stop Sign" version 3. -->
+    <model name="stop_sign_right">
+      <static>true</static>
+      <pose>0.8 -0.42 0 0 0 -1.5707963</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <mesh>
+              <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Stop Sign/3/files/meshes/stop_sign.dae</uri>
+              <scale>0.2 0.2 0.2</scale>
+            </mesh>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <mesh>
+              <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Stop Sign/3/files/meshes/stop_sign.dae</uri>
+              <scale>0.2 0.2 0.2</scale>
+            </mesh>
+          </geometry>
+          <material>
+            <diffuse>1 1 1 1</diffuse>
+            <specular>0.1 0.1 0.1 1</specular>
+            <pbr>
+              <metal>
+                <albedo_map>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Stop Sign/3/files/materials/textures/StopSign_Diffuse.png</albedo_map>
+                <roughness>0.6</roughness>
+                <metalness>0.0</metalness>
+              </metal>
+            </pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="stop_sign_left">
+      <static>true</static>
+      <pose>2.4 0.42 0 0 0 1.5707963</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <mesh>
+              <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Stop Sign/3/files/meshes/stop_sign.dae</uri>
+              <scale>0.2 0.2 0.2</scale>
+            </mesh>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <mesh>
+              <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Stop Sign/3/files/meshes/stop_sign.dae</uri>
+              <scale>0.2 0.2 0.2</scale>
+            </mesh>
+          </geometry>
+          <material>
+            <diffuse>1 1 1 1</diffuse>
+            <specular>0.1 0.1 0.1 1</specular>
+            <pbr>
+              <metal>
+                <albedo_map>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Stop Sign/3/files/materials/textures/StopSign_Diffuse.png</albedo_map>
+                <roughness>0.6</roughness>
+                <metalness>0.0</metalness>
+              </metal>
+            </pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Vehicles, 1:10. The inner pose and the 0.0254 (inch) mesh scale of
+         the Fuel models are kept and the scale is divided by 10. The OBJ
+         files reference their textures through their MTL files. -->
+    <model name="car_ahead">
+      <static>true</static>
+      <pose>1.3 -0.15 0 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <pose>0 0 0 0 0 1.5707963</pose>
+          <geometry>
+            <mesh>
+              <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Hatchback blue/5/files/meshes/hatchback.obj</uri>
+              <scale>0.00254 0.00254 0.00254</scale>
+            </mesh>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <pose>0 0 0 0 0 1.5707963</pose>
+          <geometry>
+            <mesh>
+              <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Hatchback blue/5/files/meshes/hatchback.obj</uri>
+              <scale>0.00254 0.00254 0.00254</scale>
+            </mesh>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+
+    <model name="car_parked">
+      <static>true</static>
+      <pose>1.8 0.6 0 0 0 1.5707963</pose>
+      <link name="link">
+        <collision name="collision">
+          <pose>0 0 0 0 0 1.5707963</pose>
+          <geometry>
+            <mesh>
+              <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Hatchback blue/5/files/meshes/hatchback.obj</uri>
+              <scale>0.00254 0.00254 0.00254</scale>
+            </mesh>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <pose>0 0 0 0 0 1.5707963</pose>
+          <geometry>
+            <mesh>
+              <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Hatchback blue/5/files/meshes/hatchback.obj</uri>
+              <scale>0.00254 0.00254 0.00254</scale>
+            </mesh>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+
+    <model name="suv_oncoming">
+      <static>true</static>
+      <pose>2.2 0.15 0 0 0 3.1415927</pose>
+      <link name="link">
+        <collision name="collision">
+          <pose>0 0 0 0 0 -1.5707963</pose>
+          <geometry>
+            <mesh>
+              <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/SUV/4/files/meshes/suv.obj</uri>
+              <scale>0.006 0.006 0.006</scale>
+            </mesh>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <pose>0 0 0 0 0 -1.5707963</pose>
+          <geometry>
+            <mesh>
+              <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/SUV/4/files/meshes/suv.obj</uri>
+              <scale>0.006 0.006 0.006</scale>
+            </mesh>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+  </world>
+</sdf>

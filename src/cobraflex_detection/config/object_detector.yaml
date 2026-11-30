@@ -1,0 +1,58 @@
+# Parameters of object_detector_node (cobraflex_detection).
+#
+# model_path, class_map_file, the input topics, use_sim_time and target_frame
+# are set by launch/object_detection.launch.py from its arguments and are
+# therefore not repeated here.
+
+object_detector:
+  ros__parameters:
+    # Output layout of the model: auto | ultralytics | yolov5 | end2end
+    # (cobraflex_detection/yolo.py). auto is ambiguous only for 2-class models.
+    output_format: auto
+    # [H, W] of the network input; [0, 0] takes it from the model. Required
+    # only for models with a dynamic input shape and no imgsz metadata.
+    input_size: [0, 0]
+
+    # Minimum score of a published detection. Low values report more distant
+    # and partly occluded objects together with more false positives.
+    confidence_threshold: 0.35
+    # IoU above which two boxes of the same class are merged.
+    iou_threshold: 0.45
+    max_detections: 50
+
+    # ONNX Runtime only. Comma-separated execution providers in order of
+    # preference; empty selects TensorRT, CUDA, CPU, whichever is installed.
+    providers: ""
+    # CPU threads of ONNX Runtime; 0 = one per core. On the Jetson, where the
+    # CPU also carries the ZED wrapper and the EKF, 2 to 3 for a CPU fallback.
+    intra_op_threads: 0
+    # Engine cache of the TensorRT execution provider of ONNX Runtime.
+    trt_cache_dir: "~/.cache/cobraflex_detection"
+
+    # Upper limit of the inference rate. Frames in between are skipped. The
+    # ZED publishes at 15 Hz (pub_frame_rate of the wrapper), the simulated
+    # camera at 20 Hz.
+    max_rate_hz: 10.0
+
+    # Depth of a detection: percentile of the valid depths in the central
+    # depth_roi_fraction of its box, between min_depth and max_depth (m).
+    # The ZED Mini measures from about 0.1 m.
+    depth_roi_fraction: 0.4
+    depth_percentile: 50.0
+    min_depth: 0.1
+    max_depth: 15.0
+    # Largest time difference (s) between the image and the depth map used for
+    # it. Image and depth of one frame carry the same stamp on both platforms.
+    depth_max_age: 0.15
+
+    # Annotated image for the PC: JPEG on detections/image/compressed,
+    # encoded only while a subscriber exists. The raw variant needs about
+    # 80 Mbit/s at 640x360 and 15 Hz and is meant for the robot itself.
+    publish_annotated: true
+    publish_annotated_raw: false
+    annotated_jpeg_quality: 80
+
+    # Lifetime of the RViz markers: they disappear when the detector stops.
+    marker_lifetime: 0.5
+    # Period (s) of the timing summary in the log.
+    log_period: 10.0

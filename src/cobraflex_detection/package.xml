@@ -1,0 +1,55 @@
+<?xml version="1.0"?>
+<?xml-model
+  href="http://download.ros.org/schema/package_format3.xsd"
+  schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>cobraflex_detection</name>
+  <version>0.1.0</version>
+  <description>
+    Object detection on the ZED Mini of the CobraFlex: a YOLO-family detector
+    for vehicles and traffic signs on the rectified left image, with the metric
+    position of each detection taken from the registered depth map. Publishes
+    vision_msgs detections, RViz markers and an annotated compressed image. The
+    same node runs on the simulated ZED Mini in Gazebo and on the physical one.
+
+    A package of its own, like cobraflex_teleop_gui: the inference runtime
+    (ONNX Runtime on the PCs, TensorRT on the Jetson) stays out of the
+    dependency set of cobraflex. Nothing in the workspace depends on it.
+  </description>
+  <maintainer email="sasamt02@hs-esslingen.de">Samuel Sanchez</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>ament_python</buildtool_depend>
+
+  <depend>rclpy</depend>
+  <depend>sensor_msgs</depend>
+  <depend>vision_msgs</depend>
+  <depend>visualization_msgs</depend>
+  <depend>geometry_msgs</depend>
+  <depend>tf2_ros</depend>
+
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-opencv</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>rviz2</exec_depend>
+  <!-- object_detection_gazebo.launch.py includes gazebo.launch.py and the
+       traffic_objects world of cobraflex. cobraflex does not depend on this
+       package, so the dependency graph stays acyclic. -->
+  <exec_depend>cobraflex</exec_depend>
+  <!-- NOT declared: the inference runtime. ONNX Runtime has no apt package on
+       Ubuntu 22.04 or 24.04 and is installed with pip; TensorRT is part of
+       JetPack on the robot. backends.py imports each one only when a model of
+       its type is loaded. Installation: docs/1_INSTALLATION.md. -->
+
+  <test_depend>ament_copyright</test_depend>
+  <test_depend>ament_flake8</test_depend>
+  <test_depend>ament_pep257</test_depend>
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

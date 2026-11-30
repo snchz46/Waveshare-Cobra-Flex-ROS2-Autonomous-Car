@@ -69,6 +69,7 @@ between two publishers.
 | SLAM mapping | Required | Required (LiDAR; ZED odometry through the EKF) | — | [7.3](#73-slam-mapping) |
 | Navigation (Nav2) | Required, with `min_angular_in_place:=0.2` | Required (LiDAR, ZED, EKF) | Saved map of the area | [7.4](#74-navigation-with-nav2) |
 | Lane keeping | Required | Optional, without the lane camera | Track with lane markings | [7.5](#75-lane-keeping) |
+| Object detection | Required (TF of the camera) | Required (ZED) | Model and TensorRT engine in `~/models`; publishes no `/cmd_vel` | [7.6](#76-object-detection) |
 
 The ZED Mini is the only odometry source of the robot: the EKF fuses its visual
 odometry and publishes `odom → base_footprint`. SLAM and Nav2 therefore depend
@@ -454,13 +455,63 @@ view) are set in `cobraflex_lane_keeper.launch.py`. With `stop_on_lost` the
 robot stops when the lane is lost. Stop: Ctrl-C. The other applications use
 layer 2 with the lane camera again.
 
-### 7.6 Lab session programs
+### 7.6 Object detection
+
+Detector of vehicles and traffic signs on the rectified left image of the ZED
+Mini, with the position of each detection from the depth map
+([`cobraflex_detection`](../src/cobraflex_detection/README.md)). It publishes no
+`/cmd_vel` and runs alongside any application of §7.1 to §7.5. Requirements:
+layers 1 and 2 running, and the model with its TensorRT engine in `~/models`
+of the robot ([1_INSTALLATION.md](1_INSTALLATION.md#object-detection-runtime-1)).
+
+[C3]
+
+```bash
+ros2 launch cobraflex_detection object_detection.launch.py model:=$HOME/models/yolo11n.engine
+```
+
+[PC]
+
+```bash
+rviz2 -d $(ros2 pkg prefix cobraflex_detection)/share/cobraflex_detection/rviz/object_detection.rviz
+```
+
+The layout shows the robot model, the LiDAR scan, the detections as boxes
+with label and distance, and the annotated camera image (JPEG, a few Mbit/s
+instead of the raw image).
+
+| Check | Expected result |
+| --- | --- |
+| Output of C3 at start-up | Input size, output layout (`ultralytics` for YOLO11) and the published classes |
+| Output of C3 every 10 s | Detection rate, inference time and objects per frame |
+| [C4] `ros2 topic hz /detections` | Up to 10 Hz (`max_rate_hz`); the ZED publishes at 15 Hz |
+| [PC] `ros2 topic echo /detections_3d --field detections` | One entry per object with valid depth, position in `base_footprint` |
+
+| Topic | Content |
+| --- | --- |
+| `/detections` | `vision_msgs/Detection2DArray`: boxes in image pixels, label and score |
+| `/detections_3d` | `vision_msgs/Detection3DArray`: position of the visible surface in `base_footprint` |
+| `/detections/markers` | Boxes and labels for RViz |
+| `/detections/image/compressed` | Annotated image; encoded only while a subscriber exists |
+
+- The model is the pretrained COCO network: it detects real-looking cars,
+  buses, trucks, motorcycles, bicycles, traffic lights and stop signs. Other
+  signs and the other robots of the lab require a model trained on them
+  ([README of the package](../src/cobraflex_detection/README.md#modelo-propio)).
+- Without the engine, `model:=$HOME/models/yolo11n.onnx` runs the same model
+  with ONNX Runtime on the CPU of the Jetson, which the ZED wrapper and the
+  EKF also use; the inference rate is then lower.
+- The node expands `~` in `model:=` itself.
+
+Stop: Ctrl-C.
+
+### 7.7 Lab session programs
 
 The programs of the lab sessions run on the lab PC and drive the robot over
 Wi-Fi, with layers 1 and 2 running on the robot and `use_sim_time:=false`. Build
 and start commands: [lab/README.md](../lab/README.md).
 
-### 7.7 Components not operable from this repository alone
+### 7.8 Components not operable from this repository alone
 
 | Component | Missing dependency |
 | --- | --- |
@@ -492,6 +543,7 @@ Humble form, has the same effect under Jazzy and logs a deprecation warning.
 | SLAM | `ros2 launch cobraflex mapping.launch.py` |
 | Navigation | `ros2 launch cobraflex navigation.launch.py` (map saved beforehand) |
 | Lane keeping | `ros2 launch cobraflex lane_keeper_gazebo.launch.py` (own world, without `gazebo.launch.py`) |
+| Object detection | `ros2 launch cobraflex_detection object_detection_gazebo.launch.py` (own world, without `gazebo.launch.py`) |
 
 The simulation launch files default to `use_sim_time:=true` and open RViz
 themselves. Details and world selection: [2_USAGE.md](2_USAGE.md).
@@ -562,7 +614,11 @@ The search proceeds layer by layer: network, layer 1, layer 2, application.
 | Nav2 does not start: map not found | Wrong path, or `~` in `map:=` | Absolute path with `$HOME` |
 | AMCL pose wrong, robot drives into walls | Inaccurate initial pose | Set *2D Pose Estimate* again until scan and map walls coincide |
 | [PC] A Nav2 action client fails against Nav2 on the robot | `nav2_msgs` differs between Jazzy (PC) and Humble (robot) | *2D Goal Pose* in RViz; action clients run on the robot ([1_INSTALLATION.md](1_INSTALLATION.md#interoperability-of-humble-and-jazzy)) |
-| `No module named 'cage'` | Component that requires the thesis repository | [§7.7](#77-components-not-operable-from-this-repository-alone) |
+| `No module named 'cage'` | Component that requires the thesis repository | [§7.8](#78-components-not-operable-from-this-repository-alone) |
+| `object_detector` exits with `model not found` | Model not copied to the robot, or another path | `ls ~/models`; `model:=` ([§7.6](#76-object-detection)) |
+| `object_detector` exits: the engine could not be deserialized | Engine built by another TensorRT release (JetPack update) or on another machine | Rebuild it with `trtexec` on this Jetson ([1_INSTALLATION.md](1_INSTALLATION.md#object-detection-runtime-1)) |
+| `object_detector` runs, `/detections` stays empty | Image topic of another wrapper release, or nothing in view that the model knows | `ros2 topic list \| grep zed_node`; `image_topic:=` and `camera_info_topic:=` |
+| `object_detector` warns `no depth map within depth_max_age` | Depth map not published by the wrapper | `ros2 topic hz /zed/zed_node/depth/depth_registered` on the robot; `depth.publish_depth_map` in the wrapper configuration |
 
 ---
 
@@ -586,6 +642,8 @@ The search proceeds layer by layer: network, layer 1, layer 2, application.
 | Navigation | Robot | `ros2 launch cobraflex navigation.launch.py use_sim_time:=false rviz:=false map:=$HOME/maps/lab_map.yaml` |
 | Navigation view | PC | `rviz2 -d $(ros2 pkg prefix cobraflex)/share/cobraflex/rviz/navigation.rviz` |
 | Lane keeping | Robot | `ros2 launch cobraflex cobraflex_lane_keeper.launch.py use_rviz:=false` |
+| Object detection | Robot | `ros2 launch cobraflex_detection object_detection.launch.py model:=$HOME/models/yolo11n.engine` |
+| Detection view | PC | `rviz2 -d $(ros2 pkg prefix cobraflex_detection)/share/cobraflex_detection/rviz/object_detection.rviz` |
 | Publishers on `/cmd_vel` | PC, robot | `ros2 topic info /cmd_vel` |
 | TF of the robot | Robot | `ros2 run tf2_ros tf2_echo odom base_footprint` |
 | Robot model without hardware | PC | `ros2 launch cobraflex description.launch.py` |

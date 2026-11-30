@@ -149,6 +149,21 @@ launches:
       mode:
         options: [enforcement, monitoring]
 
+  # --- Object detection ---------------------------------------------------
+  cobraflex_detection/object_detection:
+    tags: [Hardware, Sim]
+    description: "Vehicle and traffic-sign detector on the ZED Mini images; publishes no /cmd_vel"
+    args:
+      platform:
+        options: [robot, sim]
+    presets:
+      - {name: robot with TensorRT, args: {platform: "robot", model: "~/models/yolo11n.engine"}}
+      - {name: simulation, args: {platform: "sim", rviz: "true"}}
+
+  cobraflex_detection/object_detection_gazebo:
+    tags: [Sim]
+    description: "Gazebo with traffic_objects.world, the object detector and RViz"
+
   # --- Tools --------------------------------------------------------------
   cobraflex_teleop_gui/teleop_gui:
     starred: true

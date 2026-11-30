@@ -20,6 +20,7 @@ Each command runs in its own terminal with
     - [2. Autonomous navigation](#2-autonomous-navigation)
     - [3. Lane keeping](#3-lane-keeping)
     - [4. Obstacle avoidance](#4-obstacle-avoidance)
+    - [5. Object detection](#5-object-detection)
   - [2. Physical robot](#2-physical-robot)
   - [6. World selection for Simulation in Gazebo](#6-world-selection-for-simulation-in-gazebo)
   - [7. Inspection and debugging](#7-inspection-and-debugging)
@@ -130,6 +131,38 @@ physical robot: [3_ROBOT_OPERATION.md §7.2](3_ROBOT_OPERATION.md#72-lidar-obsta
 
 ---
 
+### 5. Object detection
+
+Detector of vehicles and traffic signs on the images of the simulated ZED
+Mini, in its own world:
+
+```bash
+ros2 launch cobraflex_detection object_detection_gazebo.launch.py
+ros2 launch cobraflex_teleop_gui teleop_gui.launch.py max_linear:=0.2
+```
+
+The launch file starts `gazebo.launch.py` on `traffic_objects.world` (straight
+road with vehicles at 1:10 and stop signs at 1:5, from Gazebo Fuel), the
+detector with `platform:=sim` and RViz with the detection layout. The robot is
+driven along the scene with the teleoperation window. The model is not part
+of the repository; its export, by default to `~/models/yolo11n.onnx`, and the
+ONNX Runtime installation are described in the
+[README of the package](../src/cobraflex_detection/README.md#modelo) and in
+[1_INSTALLATION.md](1_INSTALLATION.md#object-detection-runtime).
+
+| Topic | Content |
+| --- | --- |
+| `/detections` | `vision_msgs/Detection2DArray`, boxes in image pixels |
+| `/detections_3d` | `vision_msgs/Detection3DArray`, position from the depth image, in `base_footprint` |
+| `/detections/markers` | Boxes and labels in RViz |
+| `/detections/image/compressed` | Annotated camera image |
+
+The detector also runs on any other world: `ros2 launch cobraflex_detection
+object_detection.launch.py platform:=sim` next to a running simulation. On the
+physical robot: [3_ROBOT_OPERATION.md §7.6](3_ROBOT_OPERATION.md#76-object-detection).
+
+---
+
 ## 2. Physical robot
 
 ```bash
@@ -186,6 +219,7 @@ through unchanged.
 | `complex_b_gaps` | Lane-line dropouts |
 | `complex_b_particles` | Debris and stains on the road |
 | `straight_road.world` | Controller step responses |
+| `traffic_objects.world` | Vehicles and stop signs; object detection (`object_detection_gazebo.launch.py`) |
 | `empty.world` | Ground plane only; URDF bring-up |
 
 Complete list and texture-generation scripts:

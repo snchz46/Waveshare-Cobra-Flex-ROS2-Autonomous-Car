@@ -34,6 +34,15 @@ src/cobraflex/maps/*.yaml
 runs/
 checkpoints/
 
+# Detector models (cobraflex_detection): large, under the licence of their
+# authors, and specific to one GPU and TensorRT release in the case of
+# engines. An Ultralytics export run inside the workspace also downloads its
+# .pt weights to the current directory.
+*.onnx
+*.engine
+*.plan
+*.pt
+
 # ROS bags
 *.db3
 *.mcap
