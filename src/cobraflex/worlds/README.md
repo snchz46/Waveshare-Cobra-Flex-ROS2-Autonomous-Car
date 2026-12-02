@@ -40,7 +40,8 @@ the degradation level, is the result of interest.
 
 | World | Contents |
 | --- | --- |
-| `obstacles.world` | Obstacle course; default of `gazebo.launch.py`; SLAM and Nav2 |
+| `maze.world` | Closed 5.9 m x 4.7 m room divided into a maze (start hall, 1.1 m corridors, 0.8 m door, column, crate); default of `gazebo.launch.py`; SLAM and Nav2 |
+| `obstacles.world` | Open obstacle course; SLAM and Nav2 with `gazebo.launch.py world:=<path>` |
 | `straight_road.world` | Straight two-segment road; controller step responses |
 | `traffic_objects.world` | Straight road with vehicles (1:10) and stop signs (1:5) from Gazebo Fuel; test scene of `cobraflex_detection` |
 | `road_carpet.world` | Single road plane |

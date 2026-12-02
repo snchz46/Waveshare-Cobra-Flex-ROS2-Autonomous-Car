@@ -1,0 +1,270 @@
+<?xml version="1.0" ?>
+<!--
+  maze.world: small closed room divided into a maze, for SLAM (slam_toolbox)
+  and Nav2 exercises. Default world of gazebo.launch.py.
+
+  Interior 5.9 m x 4.7 m (x from -1.15 to 4.75, y from -0.55 to 4.15),
+  closed on all sides. Walls are 0.5 m high and 0.1 m thick; the laser
+  plane of the RPLIDAR (z = 0.153 m) intersects every wall and obstacle.
+
+  Plan (north = +y, east = +x; cells of 1.2 m; | and - walls, : door of
+  0.8 m, S spawn pose of gazebo.launch.py at the origin, facing +x,
+  O column, # crate):
+
+         +-----+-----+-----+-----+-----+
+         |  A3    B3 |  C3 :  D3    E3#|
+         +     +-----+     +     O     +
+         |  A2    B2    C2 |  D2    E2 |
+         +     +-----+-----+-----+     +
+         |  A1    B1 |  C1    D1 |  E1 |
+         +           +     +     +     +
+         |  A0 S  B0    C0 |  D0    E0 |
+         +-----+-----+-----+-----+-----+
+
+  - Start hall A0/B0/A1/B1: 2.3 m x 2.3 m without inner walls; the spawn
+    pose lies 0.55 m from its south wall. The circle of lab session 1
+    (radius up to 0.6 m, turning left) stays at least 0.4 m from every
+    wall. Straight ahead the robot leaves the hall into C0 and meets a wall
+    at x = 2.35 m.
+  - Corridors between walls are 1.1 m wide; the door between C3 and D3 is
+    0.8 m wide, the narrowest passage. Its centre line lies 0.40 m from each
+    jamb, outside the inflation radius of nav2_params_jazzy.yaml (0.30 m),
+    for a footprint of 0.266 m x 0.188 m.
+  - A circuit through the whole maze
+    (S - C0 - C1 - D1 - D0 - E0 - E2 - D3 - C3 - C2 - A2 - A1 - S) closes the
+    loop for slam_toolbox; A3 - B3 is a dead end. The room D2/E2/D3/E3
+    (2.3 m x 2.3 m) holds the column, which can be circled, and the crate;
+    the start hall is empty. Regions differ in shape and content, so scans
+    of different places do not match each other.
+
+  Launch:
+    ros2 launch cobraflex gazebo.launch.py
+  With gazebo_mesh.launch.py, the spawn pose has to be set to the origin
+  (spawn_y:=0.0); its default (0, -1.625) lies outside the room.
+-->
+<sdf version='1.8'>
+  <world name='maze'>
+
+    <physics name='1ms' type='ignored'>
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1</real_time_factor>
+    </physics>
+
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    <plugin
+      filename="gz-sim-user-commands-system"
+      name="gz::sim::systems::UserCommands">
+    </plugin>
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+    </plugin>
+    <plugin
+      filename="gz-sim-sensors-system"
+      name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin
+      filename="gz-sim-imu-system"
+      name="gz::sim::systems::Imu">
+    </plugin>
+
+    <scene>
+      <ambient>0.5 0.5 0.5 1</ambient>
+      <background>0.7 0.7 0.7 1</background>
+    </scene>
+
+    <light name='sun' type='directional'>
+      <pose>0 0 10 0 0 0</pose>
+      <cast_shadows>true</cast_shadows>
+      <intensity>1</intensity>
+      <direction>-0.4 0.2 -0.9</direction>
+      <diffuse>0.8 0.8 0.8 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <attenuation>
+        <range>1000</range>
+        <constant>0.9</constant>
+        <linear>0.01</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+    </light>
+
+    <model name='ground_plane'>
+      <static>true</static>
+      <link name='link'>
+        <collision name='collision'>
+          <geometry><plane><normal>0 0 1</normal><size>50 50</size></plane></geometry>
+        </collision>
+        <visual name='visual'>
+          <geometry><plane><normal>0 0 1</normal><size>50 50</size></plane></geometry>
+          <material><ambient>0.8 0.78 0.74 1</ambient><diffuse>0.8 0.78 0.74 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Walls: one static link; outer_* close the room, inner_* form the maze.
+         Boxes do not overlap: horizontal runs (along x) cover the wall
+         nodes, vertical runs end at their faces. -->
+    <model name='maze_walls'>
+      <static>true</static>
+      <link name='link'>
+        <!-- outer, south: x -1.25 .. 4.85 at y = -0.6 -->
+        <collision name='outer_00_collision'>
+          <pose>1.8 -0.6 0.25 0 0 0</pose>
+          <geometry><box><size>6.1 0.1 0.5</size></box></geometry>
+        </collision>
+        <visual name='outer_00_visual'>
+          <pose>1.8 -0.6 0.25 0 0 0</pose>
+          <geometry><box><size>6.1 0.1 0.5</size></box></geometry>
+          <material><ambient>0.45 0.47 0.5 1</ambient><diffuse>0.45 0.47 0.5 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+
+        <!-- outer, north: x -1.25 .. 4.85 at y = 4.2 -->
+        <collision name='outer_01_collision'>
+          <pose>1.8 4.2 0.25 0 0 0</pose>
+          <geometry><box><size>6.1 0.1 0.5</size></box></geometry>
+        </collision>
+        <visual name='outer_01_visual'>
+          <pose>1.8 4.2 0.25 0 0 0</pose>
+          <geometry><box><size>6.1 0.1 0.5</size></box></geometry>
+          <material><ambient>0.45 0.47 0.5 1</ambient><diffuse>0.45 0.47 0.5 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+
+        <!-- outer, west: y -0.55 .. 4.15 at x = -1.2 -->
+        <collision name='outer_02_collision'>
+          <pose>-1.2 1.8 0.25 0 0 0</pose>
+          <geometry><box><size>0.1 4.7 0.5</size></box></geometry>
+        </collision>
+        <visual name='outer_02_visual'>
+          <pose>-1.2 1.8 0.25 0 0 0</pose>
+          <geometry><box><size>0.1 4.7 0.5</size></box></geometry>
+          <material><ambient>0.45 0.47 0.5 1</ambient><diffuse>0.45 0.47 0.5 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+
+        <!-- outer, east: y -0.55 .. 4.15 at x = 4.8 -->
+        <collision name='outer_03_collision'>
+          <pose>4.8 1.8 0.25 0 0 0</pose>
+          <geometry><box><size>0.1 4.7 0.5</size></box></geometry>
+        </collision>
+        <visual name='outer_03_visual'>
+          <pose>4.8 1.8 0.25 0 0 0</pose>
+          <geometry><box><size>0.1 4.7 0.5</size></box></geometry>
+          <material><ambient>0.45 0.47 0.5 1</ambient><diffuse>0.45 0.47 0.5 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+
+        <!-- B1/B2, C1/C2, D1/D2: x -0.05 .. 3.65 at y = 1.8 -->
+        <collision name='inner_04_collision'>
+          <pose>1.8 1.8 0.25 0 0 0</pose>
+          <geometry><box><size>3.7 0.1 0.5</size></box></geometry>
+        </collision>
+        <visual name='inner_04_visual'>
+          <pose>1.8 1.8 0.25 0 0 0</pose>
+          <geometry><box><size>3.7 0.1 0.5</size></box></geometry>
+          <material><ambient>0.22 0.42 0.68 1</ambient><diffuse>0.22 0.42 0.68 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+
+        <!-- B2/B3: x -0.05 .. 1.25 at y = 3 -->
+        <collision name='inner_05_collision'>
+          <pose>0.6 3 0.25 0 0 0</pose>
+          <geometry><box><size>1.3 0.1 0.5</size></box></geometry>
+        </collision>
+        <visual name='inner_05_visual'>
+          <pose>0.6 3 0.25 0 0 0</pose>
+          <geometry><box><size>1.3 0.1 0.5</size></box></geometry>
+          <material><ambient>0.22 0.42 0.68 1</ambient><diffuse>0.22 0.42 0.68 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+
+        <!-- C0/D0: y -0.55 .. 0.65 at x = 2.4 -->
+        <collision name='inner_06_collision'>
+          <pose>2.4 0.05 0.25 0 0 0</pose>
+          <geometry><box><size>0.1 1.2 0.5</size></box></geometry>
+        </collision>
+        <visual name='inner_06_visual'>
+          <pose>2.4 0.05 0.25 0 0 0</pose>
+          <geometry><box><size>0.1 1.2 0.5</size></box></geometry>
+          <material><ambient>0.22 0.42 0.68 1</ambient><diffuse>0.22 0.42 0.68 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+
+        <!-- B1/C1: y 0.55 .. 1.75 at x = 1.2 -->
+        <collision name='inner_07_collision'>
+          <pose>1.2 1.15 0.25 0 0 0</pose>
+          <geometry><box><size>0.1 1.2 0.5</size></box></geometry>
+        </collision>
+        <visual name='inner_07_visual'>
+          <pose>1.2 1.15 0.25 0 0 0</pose>
+          <geometry><box><size>0.1 1.2 0.5</size></box></geometry>
+          <material><ambient>0.22 0.42 0.68 1</ambient><diffuse>0.22 0.42 0.68 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+
+        <!-- D1/E1: y 0.55 .. 1.75 at x = 3.6 -->
+        <collision name='inner_08_collision'>
+          <pose>3.6 1.15 0.25 0 0 0</pose>
+          <geometry><box><size>0.1 1.2 0.5</size></box></geometry>
+        </collision>
+        <visual name='inner_08_visual'>
+          <pose>3.6 1.15 0.25 0 0 0</pose>
+          <geometry><box><size>0.1 1.2 0.5</size></box></geometry>
+          <material><ambient>0.22 0.42 0.68 1</ambient><diffuse>0.22 0.42 0.68 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+
+        <!-- C2/D2: y 1.85 .. 3.05 at x = 2.4 -->
+        <collision name='inner_09_collision'>
+          <pose>2.4 2.45 0.25 0 0 0</pose>
+          <geometry><box><size>0.1 1.2 0.5</size></box></geometry>
+        </collision>
+        <visual name='inner_09_visual'>
+          <pose>2.4 2.45 0.25 0 0 0</pose>
+          <geometry><box><size>0.1 1.2 0.5</size></box></geometry>
+          <material><ambient>0.22 0.42 0.68 1</ambient><diffuse>0.22 0.42 0.68 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+
+        <!-- door stub, narrows C3-D3 to 0.8 m: y 3.05 .. 3.35 at x = 2.4 -->
+        <collision name='inner_10_collision'>
+          <pose>2.4 3.2 0.25 0 0 0</pose>
+          <geometry><box><size>0.1 0.3 0.5</size></box></geometry>
+        </collision>
+        <visual name='inner_10_visual'>
+          <pose>2.4 3.2 0.25 0 0 0</pose>
+          <geometry><box><size>0.1 0.3 0.5</size></box></geometry>
+          <material><ambient>0.22 0.42 0.68 1</ambient><diffuse>0.22 0.42 0.68 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+
+        <!-- B3/C3: y 3.05 .. 4.15 at x = 1.2 -->
+        <collision name='inner_11_collision'>
+          <pose>1.2 3.6 0.25 0 0 0</pose>
+          <geometry><box><size>0.1 1.1 0.5</size></box></geometry>
+        </collision>
+        <visual name='inner_11_visual'>
+          <pose>1.2 3.6 0.25 0 0 0</pose>
+          <geometry><box><size>0.1 1.1 0.5</size></box></geometry>
+          <material><ambient>0.22 0.42 0.68 1</ambient><diffuse>0.22 0.42 0.68 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name='column'>
+      <static>true</static>
+      <pose>3.6 3 0.25 0 0 0</pose>
+      <link name='link'>
+        <collision name='collision'><geometry><cylinder><radius>0.15</radius><length>0.5</length></cylinder></geometry></collision>
+        <visual name='visual'><geometry><cylinder><radius>0.15</radius><length>0.5</length></cylinder></geometry>
+          <material><ambient>0.8 0.25 0.2 1</ambient><diffuse>0.8 0.25 0.2 1</diffuse><specular>0.1 0.1 0.1 1</specular></material>
+        </visual>
+      </link>
+    </model>
+    <model name='crate'>
+      <static>true</static>
+      <pose>4.5 3.9 0.2 0 0 0</pose>
+      <link name='link'>
+        <collision name='collision'><geometry><box><size>0.4 0.4 0.4</size></box></geometry></collision>
+        <visual name='visual'><geometry><box><size>0.4 0.4 0.4</size></box></geometry>
+          <material><ambient>0.62 0.45 0.25 1</ambient><diffuse>0.62 0.45 0.25 1</diffuse><specular>0.1 0.1 0.1 1</specular></material>
+        </visual>
+      </link>
+    </model>
+
+  </world>
+</sdf>

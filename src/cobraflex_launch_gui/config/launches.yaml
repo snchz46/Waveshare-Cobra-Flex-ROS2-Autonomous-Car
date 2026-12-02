@@ -32,7 +32,7 @@ launches:
   cobraflex/gazebo:
     starred: true
     tags: [Sim]
-    description: "Gazebo with obstacles.world, bridge, EKF and RViz; base of the SLAM and Nav2 exercises"
+    description: "Gazebo with maze.world, bridge, EKF and RViz; base of the SLAM and Nav2 exercises"
     presets:
       - {name: no RViz, args: {rviz: "false"}}
       - {name: no depth cloud, args: {depth_cloud: "false"}}

@@ -21,7 +21,10 @@ def generate_launch_description():
     use_sim_time = LaunchConfiguration("use_sim_time")
     depth_cloud = LaunchConfiguration("depth_cloud")
 
-    world_path = os.path.join(package_share, "worlds", "obstacles.world")
+    # Default world: closed maze room for the SLAM and Nav2 exercises; the
+    # spawn pose below (origin) lies in its start hall. The former default,
+    # obstacles.world, remains available through world:=<path>.
+    world_path = os.path.join(package_share, "worlds", "maze.world")
     urdf_path = os.path.join(package_share, "urdf", "my_robot_gazebo.urdf")
     bridge_params = os.path.join(package_share, "config", "gz_bridge.yaml")
     rviz_config = os.path.join(package_share, "rviz", "bot.rviz")

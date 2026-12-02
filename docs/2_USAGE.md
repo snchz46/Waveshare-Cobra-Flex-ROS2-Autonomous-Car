@@ -33,7 +33,7 @@ Each command runs in its own terminal with
 ### 1. SLAM and mapping
 
 ```bash
-# Terminal 1: simulation (obstacles.world)
+# Terminal 1: simulation (maze.world)
 ros2 launch cobraflex gazebo.launch.py
 
 # Terminal 2: SLAM Toolbox + RViz
@@ -211,7 +211,8 @@ through unchanged.
 
 | World | Purpose |
 | --- | --- |
-| `obstacles.world` | Default for `gazebo.launch.py`; SLAM and Nav2 |
+| `maze.world` | Default for `gazebo.launch.py`; closed maze room for SLAM and Nav2 |
+| `obstacles.world` | Open obstacle course; SLAM and Nav2 with `gazebo.launch.py world:=<path>` |
 | `oval_simple` | Low-curvature circuit; lane-keeping baseline |
 | `oval_complex` | Default lane-following circuit (`complex_b`) |
 | `complex_b_flipH` / `flipV` | Mirrored circuit; steering-bias test |

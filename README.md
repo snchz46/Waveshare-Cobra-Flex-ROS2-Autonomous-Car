@@ -146,7 +146,7 @@ rosdep install --from-paths src --ignore-src -r -y \
 colcon build --symlink-install && source install/setup.bash
 
 # 3a. Mapping and navigation: simulation first, then one tool per terminal
-ros2 launch cobraflex gazebo.launch.py                  # obstacles.world
+ros2 launch cobraflex gazebo.launch.py                  # maze.world
 ros2 launch cobraflex_teleop_gui teleop_gui.launch.py   # manual driving
 ros2 launch cobraflex mapping.launch.py                 # SLAM + RViz
 ros2 launch cobraflex navigation.launch.py              # Nav2 (requires a saved map)
@@ -399,7 +399,8 @@ Any world is loaded with `ros2 launch cobraflex gazebo_mesh.launch.py world:=<na
 
 | World | Purpose |
 | --- | --- |
-| `obstacles.world` | Default for `gazebo.launch.py`; SLAM and Nav2 |
+| `maze.world` | Default for `gazebo.launch.py`; closed maze room for SLAM and Nav2 |
+| `obstacles.world` | Open obstacle course; SLAM and Nav2 with `gazebo.launch.py world:=<path>` |
 | `oval_simple` | Low-curvature circuit; lane-keeping baseline |
 | `oval_complex` | Default lane-following circuit (`complex_b`) |
 | `complex_b_flipH` / `flipV` | Mirrored circuit; steering-bias test |
