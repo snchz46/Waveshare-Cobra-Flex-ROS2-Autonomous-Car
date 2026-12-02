@@ -1,85 +1,83 @@
 # cobraflex_teleop_gui
 
-Ventana Qt para la conduccion manual del CobraFlex. Tres modos sobre el mismo
-nodo:
+Qt window for driving the CobraFlex by hand. Three modes on the same node:
 
-- **Buttons**: rejilla 3x3; el robot se mueve mientras se mantiene pulsado un
-  boton y se detiene al soltarlo.
-- **Virtual joystick**: el robot sigue la posicion del mando y se detiene al
-  soltarlo.
-- **Sliders**: velocidad lineal y angular en unidades SI, mantenidas hasta el
-  siguiente cambio o hasta pulsar STOP.
+- **Buttons**: 3x3 grid; the robot moves while a button is held down and stops
+  when it is released.
+- **Virtual joystick**: the robot follows the position of the knob and stops
+  when it is released.
+- **Sliders**: linear and angular velocity in SI units, held until the next
+  change or until STOP is pressed.
 
 ```bash
 ros2 launch cobraflex_teleop_gui teleop_gui.launch.py
 ```
 
-Argumentos: `cmd_vel_topic`, `max_linear`, `max_angular`, `ui_watchdog`.
+Arguments: `cmd_vel_topic`, `max_linear`, `max_angular`, `ui_watchdog`.
 
-## Paquete independiente
+## Separate package
 
-El paquete esta separado para mantener PyQt5 fuera de las dependencias de
-`cobraflex`, que se instala en todas las maquinas del stack, incluida la
-Jetson. Ningun paquete del workspace depende de este; un robot sin conduccion
-manual no necesita compilarlo.
+The package is separate to keep PyQt5 out of the dependencies of `cobraflex`,
+which is installed on every machine of the stack, the Jetson included. No
+package of the workspace depends on it; a robot without manual driving does
+not need to build it.
 
-## Topico de salida
+## Output topic
 
-El nodo publica en `/cmd_vel`: `linear.x` en m/s y `angular.z` en rad/s, el
-formato que leen `cobraflex_ros_driver` y el plugin DiffDrive.
+The node publishes on `/cmd_vel`: `linear.x` in m/s and `angular.z` in rad/s,
+the format that `cobraflex_ros_driver` and the DiffDrive plugin read.
 
-**`/raw_action` no es un destino valido.** La cadena del safety cage usa otro
-formato: el cage interpreta `linear.x` como acelerador en [-1, 1] y
-`angular.z` como direccion normalizada, y `vehicle_control_node` los convierte
-de nuevo a m/s y rad/s. Un valor de 0.3 en ese topico significa 30 % de
-acelerador, no 0.3 m/s. Ademas, el cage decide en funcion de `/state_obs`
-(desviacion lateral respecto al carril), que no aporta informacion sobre la
-conduccion manual.
+**`/raw_action` is not a valid target.** The safety cage chain uses another
+format: the cage reads `linear.x` as throttle in [-1, 1] and `angular.z` as
+normalised steering, and `vehicle_control_node` converts them back to m/s and
+rad/s. A value of 0.3 on that topic means 30 % throttle, not 0.3 m/s. In
+addition, the cage decides on `/state_obs` (lateral deviation from the lane),
+which carries no information about manual driving.
 
-La proteccion en este modo la proporcionan el `cmd_timeout` del driver y el
-watchdog de la interfaz descrito mas abajo.
+In this mode, protection comes from the `cmd_timeout` of the driver and the
+interface watchdog described below.
 
-## Limites
+## Limits
 
-Los valores por defecto (0.35 m/s, 2.0 rad/s) corresponden a la envolvente de
-planificacion del resto del stack: `max_vel_x` y `max_vel_theta` de
-`nav2_params.yaml`. El driver limita a 0.53 m/s y 6.0 rad/s. Con los valores
-por defecto, la interfaz no ofrece velocidades que el driver recortaria.
+The default values (0.35 m/s, 2.0 rad/s) are the planning envelope of the rest
+of the stack: `max_vel_x` and `max_vel_theta` of `nav2_params.yaml`. The driver
+limits to 0.53 m/s and 6.0 rad/s. With the default values, the interface offers
+no velocity that the driver would clip.
 
-La barra de estado muestra el comando **publicado por el nodo**, no el valor
-solicitado por el widget; un recorte por limite es visible en ella.
+The status bar shows the command **published by the node**, not the value
+requested by the widget; clipping at a limit is visible there.
 
-## Watchdog de la interfaz
+## Interface watchdog
 
-Un bucle de eventos de Qt bloqueado no detiene el hilo de ROS. Sin proteccion
-adicional, el temporizador seguiria publicando la ultima velocidad con la
-ventana congelada, y el `cmd_timeout` del driver no se activaria porque siguen
-llegando comandos.
+A blocked Qt event loop does not stop the ROS thread. Without additional
+protection, the timer would keep publishing the last velocity with the window
+frozen, and the `cmd_timeout` of the driver would not trigger because commands
+keep arriving.
 
-Por ello la ventana emite un latido desde su propio bucle de eventos a 10 Hz.
-Si el nodo no lo recibe durante mas de `ui_watchdog` segundos (0.5 por
-defecto), publica velocidad cero y registra un aviso. El mecanismo y el valor
-por defecto coinciden con `safe_action_timeout_s` de `vehicle_control_node`.
+The window therefore emits a heartbeat from its own event loop at 10 Hz. If the
+node does not receive it for more than `ui_watchdog` seconds (0.5 by default),
+it publishes zero velocity and logs a warning. The mechanism and the default
+value match `safe_action_timeout_s` of `vehicle_control_node`.
 
-## Publicador unico
+## Single publisher
 
-Ningun nodo arbitra `/cmd_vel`. Esta ventana no debe ejecutarse a la vez que el
-lane keeper, Nav2 o `lidar_avoidance_node`: ambos publicarian en el mismo
-topico y el robot ejecutaria la media temporal de los dos comandos. El otro
-controlador se detiene antes, o la ventana se dirige a otro topico con
-`cmd_vel_topic`.
+No node arbitrates `/cmd_vel`. This window must not run at the same time as the
+lane keeper, Nav2 or `lidar_avoidance_node`: both would publish on the same
+topic and the robot would execute the time average of the two commands. The
+other controller is stopped first, or the window is pointed at another topic
+with `cmd_vel_topic`.
 
-## Origen
+## Origin
 
-Adaptado de `axioma_teleop_gui`
-(https://github.com/MrDavidAlv/Axioma_robot, Apache-2.0). Cambios respecto al
+Adapted from `axioma_teleop_gui`
+(https://github.com/MrDavidAlv/Axioma_robot, Apache-2.0). Changes from the
 original:
 
-- Limites y topico como parametros en lugar de constantes.
-- Un unico porcentaje de acelerador que escala cada eje respecto a su propio
-  limite, en lugar de un valor comun en m/s para ambos.
-- Watchdog de la interfaz.
-- Patron de apagado del repositorio (`ExternalShutdownException` y
+- Limits and topic as parameters instead of constants.
+- A single throttle percentage that scales each axis to its own limit, instead
+  of a common value in m/s for both.
+- Interface watchdog.
+- Shutdown pattern of the repository (`ExternalShutdownException` and
   `if rclpy.ok()`).
-- Signo del slider angular corregido; en el original estaba invertido solo en
-  ese modo y giraba en sentido contrario al joystick.
+- Sign of the angular slider corrected; in the original it was inverted in that
+  mode only and turned the opposite way to the joystick.

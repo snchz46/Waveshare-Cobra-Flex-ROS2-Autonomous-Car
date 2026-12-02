@@ -569,13 +569,16 @@ analysis, with references to the Gazebo sources, is in
 
 | Joint | Child | Origin [m] | Orientation |
 |---|---|---|---|
-| `zedm_mount_joint` | `zedm_camera_link` | (0.0848, 0, 0.1195) from `base_footprint` | Pitch +0.2618 rad (15°), nose down |
+| `zedm_mount_joint` | `zedm_camera_link` | (0.0844, 0, 0.1174) from `base_footprint` | Pitch +0.1745 rad (10°), nose down |
 | `camera_joint_lane` | `camera_link_lane` | (0.130, 0, −0.030) from `body_link` | Pitch +0.30 rad, nose down |
 
-`zedm_camera_link` is the mounting point on the bottom face of the camera. In
-the V4 printed body the camera rests on a cradle at the nose, pitched 15° nose
-down so that the ground is visible from about 0.10 m ahead of the robot; the
-mounting point lies on the line of the two M2 threads of the camera. The
+`zedm_camera_link` is the mounting point on the bottom face of the camera. The
+camera rests on a cradle at the nose, pitched 10° nose down, so that the ground
+is visible from about 0.13 m ahead of the robot; the mounting point lies on the
+line of the two M2 threads of the camera. The cradle of the V4.1 print files
+was pitched 15° (mount at (0.0848, 0, 0.1195), ground visible from 0.10 m); the
+V5.1 cradle lowered the pitch so that the cable of the right-angle USB-C plug
+stays clear of the LiDAR beam. The
 joint takes its values from `zed_mount_x`, `zed_mount_z` and `zed_pitch`. On
 the hardware the ZED odometry is expressed in `zed_camera_link` and
 `ekf_hw.yaml` transforms it into `base_footprint` through this joint; the
@@ -637,7 +640,7 @@ configured as listed in the table above.
 |-----------|-------|
 | Sensor name | `ZEDm IMU` |
 | Attached to | `imu_link` |
-| Mount | `imu_joint`, parent `body_link`; `imu_link` at $(0.0882, 0, 0.1323)$ m from `base_footprint`, pitch 0.2618 rad |
+| Mount | `imu_joint`, parent `body_link`; `imu_link` at $(0.0867, 0, 0.1305)$ m from `base_footprint`, pitch 0.1745 rad |
 | Topic | `imu` |
 | Rate | 200 Hz |
 

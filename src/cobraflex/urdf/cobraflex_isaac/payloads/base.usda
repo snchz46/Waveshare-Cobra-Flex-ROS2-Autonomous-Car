@@ -120,9 +120,9 @@ def Xform "cobraflex_robot" (
 
                     def Xform "zedm_camera_link"
                     {
-                        quatf xformOp:orient = (0.9914449, 0, 0.1305262, 0)
+                        quatf xformOp:orient = (0.9961961, 0, 0.0871393, 0)
                         float3 xformOp:scale = (1, 1, 1)
-                        double3 xformOp:translate = (0.0848, 0, 0.01225)
+                        double3 xformOp:translate = (0.0844, 0, 0.01015)
                         uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
 
                         def Xform "zedm_camera_center"
@@ -287,9 +287,9 @@ def Xform "cobraflex_robot" (
 
                     def Xform "imu_link"
                     {
-                        quatf xformOp:orient = (0.9914449, 0, 0.1305262, 0)
+                        quatf xformOp:orient = (0.9961961, 0, 0.0871393, 0)
                         float3 xformOp:scale = (1, 1, 1)
-                        double3 xformOp:translate = (0.0882, 0, 0.02505)
+                        double3 xformOp:translate = (0.0867, 0, 0.02325)
                         uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
                     }
                 }

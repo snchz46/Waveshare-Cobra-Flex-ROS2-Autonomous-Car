@@ -173,7 +173,7 @@ pip install --user --break-system-packages onnxruntime
 Ubuntu 24.04 marks the system Python as externally managed (PEP 668);
 `--user` installs into `~/.local` and replaces no apt package. The CPU build is
 sufficient for the simulation. The model is exported once, as described in the
-[README of the package](../src/cobraflex_detection/README.md#modelo).
+[README of the package](../src/cobraflex_detection/README.md#model).
 
 ---
 
@@ -547,7 +547,7 @@ echo "source ~/ros2_ws/install/setup.bash" >> ~/.bashrc
 On the Jetson, `cobraflex_detection` executes a TensorRT engine through the
 TensorRT Python bindings of JetPack; no further package is installed. The
 engine is built on the Jetson itself, from the ONNX model exported on the lab
-PC ([README of the package](../src/cobraflex_detection/README.md#modelo)):
+PC ([README of the package](../src/cobraflex_detection/README.md#model)):
 
 ```bash
 mkdir -p ~/models                                          # robot

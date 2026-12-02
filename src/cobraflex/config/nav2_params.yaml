@@ -11,17 +11,19 @@
 #     ground plane used by the rest of the stack.
 #   * velocity and acceleration limits of a different chassis.
 #
-# Footprint: top view of the robot with the V4.1 printed body, in
+# Footprint: top view of the robot with the V5.1 printed body, in
 # base_footprint. The body and chassis meshes of meshes/ (as the URDFs place
 # them), the wheels at their physical positions and the two 868 MHz antennas
 # of the CAD lie inside the polygon, with a margin of at least 0.4 mm.
 # Kinematic limits from assets/Mathematical Model/parameters.md.
 #
-#   front    lane-camera pod x = 0.135 m; wheels plate x = 0.126 m, |y| <= 0.069 m
+#   front    visor of the lane-camera pod x = 0.1389 m, |y| <= 0.016 m;
+#            pod x = 0.135 m; wheels plate x = 0.126 m, |y| <= 0.069 m
 #   sides    wheels plate |y| = 0.0935 m
 #   rear     antennas x = -0.131 m; rear wheels (-0.114, +-0.0895)
-#   polygon  (0.135, +-0.070) (0.115, +-0.094) (-0.115, +-0.094) (-0.131, +-0.060):
-#            0.266 x 0.188 m, symmetric about x
+#   polygon  (0.1394, +-0.0166) (0.135, +-0.070) (0.115, +-0.094)
+#            (-0.115, +-0.094) (-0.131, +-0.060):
+#            0.270 x 0.188 m, symmetric about x
 #   circumscribed radius 0.152 m (front corners), inscribed radius 0.094 m
 #
 # The rectangle of the bare chassis (0.228 x 0.180 m) used before left out the
@@ -154,7 +156,7 @@ controller_server:
     general_goal_checker:
       stateful: true
       plugin: "nav2_controller::SimpleGoalChecker"
-      # Reduced from the 0.25 m default, close to the length of this 0.266 m
+      # Reduced from the 0.25 m default, close to the length of this 0.270 m
       # robot.
       xy_goal_tolerance: 0.05
       yaw_goal_tolerance: 0.10
@@ -225,7 +227,7 @@ local_costmap:
       height: 2
       resolution: 0.025
       # Robot with the V4.1 body and the antennas (see the header).
-      footprint: "[[0.135, 0.070], [0.135, -0.070], [0.115, -0.094], [-0.115, -0.094], [-0.131, -0.060], [-0.131, 0.060], [-0.115, 0.094], [0.115, 0.094]]"
+      footprint: "[[0.1394, 0.0166], [0.1394, -0.0166], [0.135, -0.070], [0.115, -0.094], [-0.115, -0.094], [-0.131, -0.060], [-0.131, 0.060], [-0.115, 0.094], [0.115, 0.094], [0.135, 0.070]]"
       plugins: ["obstacle_layer", "inflation_layer"]
       obstacle_layer:
         plugin: "nav2_costmap_2d::ObstacleLayer"
@@ -260,7 +262,7 @@ global_costmap:
       resolution: 0.025
       track_unknown_space: true
       # Robot with the V4.1 body and the antennas (see the header).
-      footprint: "[[0.135, 0.070], [0.135, -0.070], [0.115, -0.094], [-0.115, -0.094], [-0.131, -0.060], [-0.131, 0.060], [-0.115, 0.094], [0.115, 0.094]]"
+      footprint: "[[0.1394, 0.0166], [0.1394, -0.0166], [0.135, -0.070], [0.115, -0.094], [-0.115, -0.094], [-0.131, -0.060], [-0.131, 0.060], [-0.115, 0.094], [0.115, 0.094], [0.135, 0.070]]"
       plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
       static_layer:
         plugin: "nav2_costmap_2d::StaticLayer"

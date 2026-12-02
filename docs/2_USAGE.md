@@ -91,7 +91,7 @@ ros2 launch cobraflex navigation.launch.py \
 ```
 
 Nav2 uses [`config/nav2_params.yaml`](../src/cobraflex/config/nav2_params.yaml),
-configured for the robot footprint (0.266 × 0.188 m with the V4.1 body,
+configured for the robot footprint (0.270 × 0.188 m with the V5.1 body,
 circumscribed radius 0.152 m) and for `base_footprint`. The planning envelope is 0.35 m/s and
 2.0 rad/s, within the platform clamp of 0.53 m/s and 6.0 rad/s.
 
@@ -147,7 +147,7 @@ detector with `platform:=sim` and RViz with the detection layout. The robot is
 driven along the scene with the teleoperation window. The model is not part
 of the repository; its export, by default to `~/models/yolo11n.onnx`, and the
 ONNX Runtime installation are described in the
-[README of the package](../src/cobraflex_detection/README.md#modelo) and in
+[README of the package](../src/cobraflex_detection/README.md#model) and in
 [1_INSTALLATION.md](1_INSTALLATION.md#object-detection-runtime).
 
 | Topic | Content |

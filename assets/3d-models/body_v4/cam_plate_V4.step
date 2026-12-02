@@ -7074,8 +7074,8 @@ SOLID_ANGLE_UNIT()
 'Core Data for Automotive Mechanical Design Process');
 #6890=PRODUCT_CONTEXT('part definition',#6889,'mechanical');
 #6891=PRODUCT('cam_plate_V4','cam_plate_V4',
-'CobraFlex V4 - placa de ruedas con soporte de la camara de carril (de
-rivada de Full Plate_wheels; imprimir boca abajo)',(#6890));
+'CobraFlex V4 - wheels plate with the lane-camera mount (derived from Full
+ Plate_wheels; print upside down)',(#6890));
 #6892=PRESENTATION_STYLE_ASSIGNMENT((#6894));
 #6893=PRESENTATION_STYLE_ASSIGNMENT((#6895));
 #6894=SURFACE_STYLE_USAGE(.BOTH.,#6900);

@@ -1,233 +1,231 @@
 # cobraflex_launch_gui
 
-Ventana Qt para lanzar y observar el stack: lista los launch files de todos
-los workspaces activos, edita sus argumentos, los arranca y detiene con un
-panel de logs por launch, y dibuja en vivo el grafo ROS (nodos y topicos) y
-el arbol TF.
+Qt window to launch and observe the stack: it lists the launch files of all
+active workspaces, edits their arguments, starts and stops them with a log
+panel per launch, and draws the ROS graph (nodes and topics) and the TF tree
+live.
 
 ```bash
 ros2 run cobraflex_launch_gui launch_gui
 ```
 
-| Opcion | Efecto |
+| Option | Effect |
 | --- | --- |
-| `--all` | Incluye tambien los paquetes de `/opt/ros` |
-| `--workspace RUTA` | Busca en `RUTA/src` en lugar del indice de ament |
-| `--mock` | Simula ejecuciones, grafo y TF; no arranca ningun proceso |
-| `--density touch` | Modo tactil para la pantalla del coche (ver [Pantalla tactil](#pantalla-tactil)) |
-| `--scale F` | Factor de tamano de la densidad (tactil: 1.25; escritorio: 1.0) |
-| `--fullscreen` | Pantalla completa; F11 la alterna y el boton **Quit** cierra la ventana |
+| `--all` | Also includes the packages of `/opt/ros` |
+| `--workspace PATH` | Searches `PATH/src` instead of the ament index |
+| `--mock` | Simulates runs, graph and TF; starts no process |
+| `--density touch` | Touch mode for the screen of the car (see [Touch screen](#touch-screen)) |
+| `--scale F` | Size factor of the density (touch: 1.25; desktop: 1.0) |
+| `--fullscreen` | Full screen; F11 toggles it and the **Quit** button closes the window |
 
-`COBRAFLEX_GUI_DENSITY` y `COBRAFLEX_GUI_SCALE` dan el valor por defecto de
-`--density` y `--scale`, por ejemplo en un acceso directo de la Jetson.
+`COBRAFLEX_GUI_DENSITY` and `COBRAFLEX_GUI_SCALE` set the default of
+`--density` and `--scale`, for example in a desktop shortcut on the Jetson.
 
-## Pestanas
+## Tabs
 
-| Pestana | Contenido |
+| Tab | Content |
 | --- | --- |
-| **Launches** | Una tarjeta por launch file: descripcion, estado, PID, tiempo en marcha. La flecha despliega el comando `ros2 launch` equivalente, los argumentos y los presets. El panel inferior muestra la salida del launch seleccionado, filtrable por nivel y texto; **Hide** lo pliega y el boton **Logs** de una tarjeta lo vuelve a abrir |
-| **ROS Graph** | Nodos y topicos del grafo en vivo. Un clic sobre un elemento resalta sus conexiones y muestra publicadores, suscriptores, tipos y los comandos `ros2 node info`, `ros2 topic echo` y `ros2 topic hz` correspondientes. Los botones −, + y **Fit** de la esquina del dibujo ajustan el zoom, igual que la rueda y el doble clic |
-| **TF Tree** | Frames recibidos en `/tf` y `/tf_static`, con la frecuencia de cada transformada y un diagnostico al pie |
+| **Launches** | One card per launch file: description, state, PID, uptime. The arrow expands the equivalent `ros2 launch` command, the arguments and the presets. The lower panel shows the output of the selected launch, filtered by level and text; **Hide** collapses it and the **Logs** button of a card opens it again |
+| **ROS Graph** | Nodes and topics of the live graph. A click on an element highlights its connections and shows the publishers, subscribers, types and the corresponding `ros2 node info`, `ros2 topic echo` and `ros2 topic hz` commands. The −, + and **Fit** buttons in the corner of the drawing set the zoom, as do the wheel and a double click |
+| **TF Tree** | Frames received on `/tf` and `/tf_static`, with the rate of each transform and a diagnosis at the bottom |
 
-Colores del grafo: un topico en ambar no tiene publicador o no tiene
-suscriptor; un nodo en rojo comparte nombre con otro nodo. En el arbol TF,
-rojo indica un frame con mas de un padre y ambar una transformada sin
-actualizar desde hace mas de 2 s. El diagnostico senala ademas si los frames
-forman varios arboles separados.
+Graph colours: an amber topic has no publisher or no subscriber; a red node
+shares its name with another node. In the TF tree, red marks a frame with more
+than one parent and amber a transform not updated for more than 2 s. The
+diagnosis also reports whether the frames form several separate trees.
 
-`/clock`, `/tf` y `/tf_static` se ocultan por defecto en el grafo: en
-simulacion casi todos los nodos se suscriben a `/clock`, y el dibujo se
-reduce a dos nodos centrales. La casilla correspondiente los muestra.
+`/clock`, `/tf` and `/tf_static` are hidden in the graph by default: in
+simulation almost every node subscribes to `/clock`, and the drawing collapses
+onto two central nodes. The corresponding check box shows them.
 
-## Descubrimiento
+## Discovery
 
-Los launch files se leen del indice de ament de los workspaces activos
-(`<prefijo>/share/<paquete>/launch/`), sin los de `/opt/ros`. La lista
-contiene por tanto exactamente los launch files que `ros2 launch` puede
-ejecutar. Un overlay como `~/lab_ws` aparece en cuanto se ha compilado y
-cargado con `source`; un launch file nuevo requiere `colcon build` antes de
-aparecer, igual que en la linea de comandos.
+Launch files are read from the ament index of the active workspaces
+(`<prefix>/share/<package>/launch/`), without those of `/opt/ros`. The list
+therefore holds exactly the launch files that `ros2 launch` can run. An overlay
+such as `~/lab_ws` appears as soon as it has been built and sourced; a new
+launch file needs `colcon build` before it appears, as on the command line.
 
-## Argumentos
+## Arguments
 
-Los argumentos se leen del propio launch file sin ejecutarlo: el AST de un
-fichero Python (`DeclareLaunchArgument`), los `<arg>` de primer nivel de un
-fichero XML y las entradas `arg` de un fichero YAML.
+Arguments are read from the launch file itself without running it: the AST of
+a Python file (`DeclareLaunchArgument`), the top-level `<arg>` elements of an
+XML file and the `arg` entries of a YAML file.
 
-- La ayuda declarada de cada argumento aparece bajo su campo.
-- Solo se pasan como `clave:=valor` los argumentos modificados (marca `~`).
-- Un argumento sin `default_value` es obligatorio; el launch no arranca
-  mientras este vacio.
-- Un valor por defecto calculado (una sustitucion o una variable) no se
-  conoce de antemano. El campo aparece vacio, con la expresion como pista;
-  vacio significa que se aplica el valor del launch file.
+- The declared help text of each argument appears below its field.
+- Only modified arguments (mark `~`) are passed as `key:=value`.
+- An argument without `default_value` is mandatory; the launch does not start
+  while it is empty.
+- A computed default value (a substitution or a variable) is not known in
+  advance. The field appears empty, with the expression as a placeholder; empty
+  means that the value of the launch file applies.
 
-## Metadatos y presets
+## Metadata and presets
 
-[`config/launches.yaml`](config/launches.yaml) aporta descripcion, etiquetas
-de filtro (`Sim`, `Hardware`, `RL`, `Lab`, `Tools`), favoritos y presets de
-los launch files del repositorio, y `moves_robot` para los que mueven el coche
-por si solos (`cobraflex_automatic`, `cobraflex_lane_keeper`,
-`deploy_cobraflex`). Sin entrada, la descripcion es la primera frase del
-docstring o del primer comentario, y la etiqueta `Other`. Los metadatos solo
-refinan argumentos declarados (opciones, ayuda y `step` de los botones − y +);
-una entrada desfasada no puede anadir un argumento que el fichero no declara.
+[`config/launches.yaml`](config/launches.yaml) provides the description, filter
+tags (`Sim`, `Hardware`, `RL`, `Lab`, `Tools`), favourites and presets of the
+launch files of the repository, and `moves_robot` for those that move the car
+on their own (`cobraflex_automatic`, `cobraflex_lane_keeper`,
+`deploy_cobraflex`). Without an entry, the description is the first sentence of
+the docstring or of the first comment, and the tag is `Other`. The metadata
+only refine declared arguments (options, help text and the `step` of the − and
++ buttons); an outdated entry cannot add an argument that the file does not
+declare.
 
-Los paquetes `cobraflex_lab` reciben la etiqueta `Lab`.
+The `cobraflex_lab` packages get the `Lab` tag.
 
-Datos por usuario, en `~/.config/cobraflex_launch_gui/`:
+Per-user data, in `~/.config/cobraflex_launch_gui/`:
 
-| Fichero | Contenido |
+| File | Content |
 | --- | --- |
-| `state.json` | Favoritos y presets guardados con **+ Save current** (clic derecho para borrar) |
-| `launches.yaml` | Mismo formato que `config/launches.yaml`; sus entradas prevalecen |
+| `state.json` | Favourites and presets saved with **+ Save current** (right click to delete) |
+| `launches.yaml` | Same format as `config/launches.yaml`; its entries take precedence |
 
-## Parada de procesos
+## Stopping processes
 
-Cada launch arranca en una sesion propia (`setsid`). **Stop** envia SIGINT
-a todo su grupo de procesos, la misma senal que Ctrl-C en un terminal. Los
-procesos que abandonan el grupo (`gz sim` llama a `setsid()`) se localizan en
-`/proc` y reciben la senal por separado. Si algo sigue vivo a los 8 s, la
-ventana envia SIGTERM, y SIGKILL 3 s despues. `ros2 launch` escala antes por
-su cuenta (SIGTERM a los 5 s); el plazo de la ventana es solo un respaldo.
+Each launch starts in a session of its own (`setsid`). **Stop** sends SIGINT to
+its whole process group, the same signal as Ctrl-C in a terminal. Processes
+that leave the group (`gz sim` calls `setsid()`) are found in `/proc` and
+receive the signal separately. If anything is still alive after 8 s, the window
+sends SIGTERM, and SIGKILL 3 s later. `ros2 launch` escalates earlier on its
+own (SIGTERM after 5 s); the deadline of the window is only a fallback.
 
-Al cerrar la ventana con launches en marcha se pide confirmacion y se
-detienen todos. Ctrl-C en el terminal que arranco la ventana tiene el mismo
-efecto: sin ello, los launches, que estan en sesiones propias, seguirian en
-marcha.
+Closing the window with launches running asks for confirmation and stops all of
+them. Ctrl-C in the terminal that started the window has the same effect:
+otherwise the launches, which run in sessions of their own, would keep running.
 
-Un proceso que termina con error mientras el launch sigue activo se senala
-en la tarjeta ("1 process(es) died") junto con la ultima linea de error.
+A process that exits with an error while the launch is still active is flagged
+on the card ("1 process(es) died") together with the last error line.
 
-## Atajos
+## Shortcuts
 
-| Tecla | Accion |
+| Key | Action |
 | --- | --- |
-| `Ctrl+K` | Paleta de comandos: lanzar o detener por nombre (tambien el boton **Search**) |
-| `/` | Buscar en la lista de launches |
-| `Ctrl+R` / `Ctrl+E` | Lanzar / detener el launch seleccionado |
-| `Ctrl+1` .. `Ctrl+3` | Cambiar de pestana |
-| `F11` | Pantalla completa |
+| `Ctrl+K` | Command palette: start or stop a launch by name (also the **Search** button) |
+| `/` | Search the list of launches |
+| `Ctrl+R` / `Ctrl+E` | Start / stop the selected launch |
+| `Ctrl+1` .. `Ctrl+3` | Switch tab |
+| `F11` | Full screen |
 
-## Aspecto
+## Appearance
 
-Colores y fuentes estan en [`theme.py`](cobraflex_launch_gui/theme.py) y son
-los mismos en ambas densidades. La paleta procede de los materiales del coche
-con la carroceria V4.1: el gris de la tapa de PLA es el fondo, el blanco de la
-carcasa los paneles, el negro de ruedas y sensores el texto y la seleccion, y
-el gris del chasis de aluminio el texto secundario. `style.qss` es una
-plantilla que lee los colores como `${c_*}` y las fuentes como `${font_ui}` y
-`${font_mono}`; el grafo, el panel de logs y el HTML de los widgets leen los
-mismos valores.
+Colours and fonts are in [`theme.py`](cobraflex_launch_gui/theme.py) and are
+the same in both densities. The palette comes from the materials of the car
+with the V4.1 body: the grey of the PLA lid is the background, the white of the
+shell the panels, the black of the wheels and sensors the text and the
+selection, and the grey of the aluminium chassis the secondary text.
+`style.qss` is a template that reads the colours as `${c_*}` and the fonts as
+`${font_ui}` and `${font_mono}`; the graph, the log panel and the HTML of the
+widgets read the same values.
 
-| Color | Uso |
+| Colour | Use |
 | --- | --- |
-| Rojo senal (`c_signal`) | Acento unico: pestana activa, **Stop**, **Stop all**, fallos |
-| Verde (`c_go`) | **Run** y **Retry** |
-| Negro (`c_tyre`) | Texto, seleccion, filtros activos, paneles de comando y de logs |
-| Ambar (`c_amber`) | Avisos: modo simulado, `ROS_DOMAIN_ID`, parada en curso, topicos sin publicador o sin suscriptor, transformadas sin actualizar |
+| Signal red (`c_signal`) | Single accent: active tab, **Stop**, **Stop all**, failures |
+| Green (`c_go`) | **Run** and **Retry** |
+| Black (`c_tyre`) | Text, selection, active filters, command and log panels |
+| Amber (`c_amber`) | Warnings: mock mode, `ROS_DOMAIN_ID`, stop in progress, topics without publisher or subscriber, stale transforms |
 
-Ningun otro elemento lleva color, y cada estado lleva ademas una palabra
-(`running`, `stopping…`, `failed`), de modo que la ventana se lee sin vision
-del color. El texto mantiene un contraste minimo de 4,5:1 sobre el fondo y
-sobre los paneles.
+No other element carries colour, and every state also carries a word
+(`running`, `stopping…`, `failed`), so the window reads without colour vision.
+Text keeps a contrast of at least 4.5:1 on the background and on the panels.
 
-Los iconos (Run, Stop, Restart, Logs, busqueda, favoritos) se dibujan con
-QPainter en [`icons.py`](cobraflex_launch_gui/icons.py). Los simbolos Unicode
-que sustituyen cambian de forma con las fuentes instaladas y difieren entre el
-PC y la Jetson. Un launch en marcha se indica con un tramo de pista negra cuya
-linea discontinua avanza; durante la parada la linea queda fija y en ambar.
+The icons (Run, Stop, Restart, Logs, search, favourites) are drawn with
+QPainter in [`icons.py`](cobraflex_launch_gui/icons.py). The Unicode symbols
+they replace change shape with the installed fonts and differ between the PC
+and the Jetson. A running launch is shown by a stretch of black track whose
+dashed line moves forward; while the launch stops, the line stands still and
+turns amber.
 
-La fuente de la interfaz es Atkinson Hyperlegible (Braille Institute, licencia
-OFL), disenada para baja vision, que distingue I, l y 1. Sus ficheros no forman
-parte del repositorio: los `.ttf` u `.otf` copiados en
-`cobraflex_launch_gui/fonts/` se registran al arrancar la ventana, con el mismo
-efecto que la fuente instalada en el sistema. En su ausencia se usa Ubuntu,
-presente en el escritorio de los PC del laboratorio y de la Jetson.
+The interface font is Atkinson Hyperlegible (Braille Institute, OFL licence),
+designed for low vision, which tells I, l and 1 apart. Its files are not part
+of the repository: `.ttf` or `.otf` files copied into
+`cobraflex_launch_gui/fonts/` are registered when the window starts, with the
+same effect as the font installed on the system. Without them, the window uses
+Ubuntu, present on the desktop of the lab PCs and of the Jetson.
 
-## Pantalla tactil
+## Touch screen
 
-`--density touch` adapta la ventana a la pantalla tactil del coche, una
-Joy-IT RB-LCD7-2: 7", 1024x600 px sobre 154,21 x 85,92 mm, unos 0,15 mm por
-pixel. Los tamanos de `style.qss` estan en pixeles independientes de la
-densidad (dp) y `density.py` los convierte: la densidad tactil multiplica por
-1,25, de modo que un control de 50 dp mide unos 9 mm, el minimo habitual para
-un dedo, y una ventana de 820x480 dp ocupa la pantalla entera. El factor se
-aplica dentro de la ventana y no con `QT_SCALE_FACTOR`, que con valores
-fraccionarios dibuja lineas de un pixel desiguales en Qt 5.
+`--density touch` adapts the window to the touch screen of the car, a Joy-IT
+RB-LCD7-2: 7", 1024x600 px over 154.21 x 85.92 mm, about 0.15 mm per pixel.
+The sizes in `style.qss` are in density-independent pixels (dp) and
+`density.py` converts them: the touch density multiplies by 1.25, so a 50 dp
+control measures about 9 mm, the usual minimum for a finger, and an 820x480 dp
+window fills the whole screen. The factor is applied inside the window and not
+with `QT_SCALE_FACTOR`, which with fractional values draws uneven one-pixel
+lines in Qt 5.
 
 ```bash
 ros2 run cobraflex_launch_gui launch_gui --density touch --fullscreen
 ```
 
-Sin `--fullscreen`, la densidad tactil abre la ventana maximizada.
+Without `--fullscreen`, the touch density opens the window maximised.
 
-| Cambio | Motivo |
+| Change | Reason |
 | --- | --- |
-| Controles de 44 a 50 dp y texto de 12 a 22 dp | Tamano tactil. `style_touch.qss` fija la altura de los controles cuya altura depende del contenido en `style.qss` |
-| Lista de launches a la izquierda y detalle del seleccionado a la derecha (`touch_page.py`) | Las tarjetas dejaban sitio para dos o tres launches y abrian los argumentos dentro de la tarjeta. Una fila solo selecciona; el boton de accion esta junto al nombre, y argumentos, salida y comando son pestanas del detalle |
-| Filtro de seleccion unica: All, Sim, Robot, RL, Tools | Un toque muestra los launches del coche; con los chips de seleccion multiple eran cuatro |
-| Argumentos: botones para un enum de hasta tres opciones y − / + para un numero | Cambiar un valor sin teclado. El paso es una unidad del ultimo decimal del valor por defecto, o `step` en `launches.yaml`; un numero de cuatro cifras o mas (baudios, puertos) sigue siendo un campo de texto |
-| Presets antes que los argumentos | Fijan varios valores de un toque |
-| Mantener pulsado 1 s para lanzar un launch con `moves_robot` | Un toque accidental no pone el coche en marcha. Detener sigue siendo un toque, y la paleta de comandos abre el detalle de estos launch en lugar de lanzarlos |
-| Franja de entorno, cabecera y Stop all dentro de la barra de pestanas | La pantalla tiene 600 px de alto. Del entorno queda el aviso de `ROS_DOMAIN_ID` cuando vale 0 o no esta definido |
-| Desplazamiento arrastrando con el dedo (`QScroller`) | Sin el, la lista solo se desplaza con la barra de scroll |
-| Seleccion de una fila al soltar | Un arrastre que empieza sobre una fila no la selecciona |
-| Barra del grafo sin busqueda ni botones de rqt_graph y RViz | Requieren teclado o una ventana propia |
+| Controls from 44 to 50 dp and text from 12 to 22 dp | Touch size. `style_touch.qss` fixes the height of the controls whose height follows their content in `style.qss` |
+| List of launches on the left and detail of the selected one on the right (`touch_page.py`) | The cards left room for two or three launches and opened the arguments inside the card. A row only selects; the action button is next to the name, and arguments, output and command are tabs of the detail |
+| Single-choice filter: All, Sim, Robot, RL, Tools | One tap shows the launches of the car; with the multiple-choice chips it took four |
+| Arguments: buttons for an enum of up to three options and − / + for a number | Changing a value without a keyboard. The step is one unit of the last decimal of the default value, or `step` in `launches.yaml`; a number of four or more digits (baud rates, ports) stays a text field |
+| Presets before the arguments | They set several values with one tap |
+| Press and hold for 1 s to start a launch with `moves_robot` | An accidental tap does not set the car moving. Stopping is still one tap, and the command palette opens the detail of these launches instead of starting them |
+| Environment strip, header and Stop all inside the tab bar | The screen is 600 px high. Of the environment strip, only the `ROS_DOMAIN_ID` warning remains, when it is 0 or not set |
+| Scrolling by dragging with the finger (`QScroller`) | Without it, the list only scrolls with the scroll bar |
+| Selection of a row on release | A drag that starts on a row does not select it |
+| Graph bar without search and without the rqt_graph and RViz buttons | They need a keyboard or a window of their own |
 
-El escritorio conserva las tarjetas: en un monitor grande muestran mas a la
-vez, y los logs quedan visibles mientras se editan argumentos.
+The desktop density keeps the cards: on a large monitor they show more at once,
+and the logs stay visible while arguments are edited.
 
-Segun el fabricante, el panel es multitactil de 5 puntos en PC y de un punto en
-Raspberry Pi; en la Jetson, `xinput list` muestra como llega. El
-desplazamiento usa el gesto de boton izquierdo de `QScroller`, valido en ambos
-casos, y el zoom del grafo tiene botones en lugar de depender del pellizco.
+According to the manufacturer, the panel is 5-point multi-touch on a PC and
+single-touch on a Raspberry Pi; on the Jetson, `xinput list` shows how it
+arrives. Scrolling uses the left-button gesture of `QScroller`, valid in both
+cases, and the graph zoom has buttons instead of relying on pinching.
 
-Otra pantalla solo necesita otro factor, por ejemplo `--scale 1.0` para una
-pantalla de 10" a 1024x600. Para escribir sin teclado fisico, Qt Virtual
-Keyboard en modo escritorio no requiere cambios en la ventana: basta
-`QT_IM_MODULE=qtvirtualkeyboard` con su plugin para Qt 5 instalado.
+Another screen only needs another factor, for example `--scale 1.0` for a 10"
+screen at 1024x600. To type without a physical keyboard, Qt Virtual Keyboard in
+desktop mode needs no change to the window: `QT_IM_MODULE=qtvirtualkeyboard`
+with its Qt 5 plugin installed is enough.
 
-## Limites
+## Limitations
 
-- **Atribucion de nodos.** ROS 2 no expone que proceso aloja cada nodo. El
-  filtro por launch de la pestana ROS Graph usa los nombres de logger y de
-  proceso de la salida del launch; un nodo que nunca escribe en el log y cuyo
-  nombre difiere del de su ejecutable no se atribuye.
-- **Launch files del robot.** Las tarjetas `Hardware` arrancan los
-  controladores locales de la maquina donde corre la ventana. En el PC del
-  laboratorio fallan por falta de puerto serie; se ejecutan en la Jetson.
-- **Plataforma.** La ejecucion real requiere Linux (`setsid`, `/proc`). El
-  modo `--mock` funciona en cualquier sistema.
-- **Disposicion.** El grafo se ordena con Graphviz (`dot`). Sin Graphviz se
-  usa un algoritmo por capas integrado, con mas cruces de aristas.
+- **Node attribution.** ROS 2 does not expose which process hosts each node.
+  The per-launch filter of the ROS Graph tab uses the logger and process names
+  in the output of the launch; a node that never writes to the log and whose
+  name differs from that of its executable is not attributed.
+- **Robot launch files.** The `Hardware` cards start the local drivers of the
+  machine on which the window runs. On the lab PC they fail for lack of a
+  serial port; they are run on the Jetson.
+- **Platform.** Real runs require Linux (`setsid`, `/proc`). The `--mock` mode
+  works on any system.
+- **Layout.** The graph is laid out with Graphviz (`dot`). Without Graphviz, a
+  built-in layered algorithm is used, with more edge crossings.
 
-## Desarrollo sin ROS
+## Development without ROS
 
 ```bash
 pip install PyQt5 PyYAML
 cd src/cobraflex_launch_gui
 python3 -m cobraflex_launch_gui --mock --workspace ../..
-python3 -m cobraflex_launch_gui --mock --workspace ../.. --density touch   # como en el coche
+python3 -m cobraflex_launch_gui --mock --workspace ../.. --density touch   # as on the car
 ```
 
-## Paquete independiente
+## Separate package
 
-El paquete esta separado por el mismo motivo que `cobraflex_teleop_gui`:
-mantener PyQt5 y Graphviz fuera de las dependencias de `cobraflex`, que se
-instala en todas las maquinas del stack, incluida la Jetson. Ningun paquete
-del workspace depende de este.
+The package is separate for the same reason as `cobraflex_teleop_gui`: to keep
+PyQt5 and Graphviz out of the dependencies of `cobraflex`, which is installed
+on every machine of the stack, the Jetson included. No package of the workspace
+depends on it.
 
-## Origen
+## Origin
 
-Version integrada del launch manager de la tesis (PySide6). Cambios
-respecto a aquella version:
+Integrated version of the launch manager of the thesis (PySide6). Changes from
+that version:
 
-- PyQt5, como el resto del workspace, instalable con `rosdep`.
-- Descubrimiento por indice de ament en lugar de `src/*/launch`.
-- Argumentos siempre leidos del launch file; antes, los metadatos los
-  sustituian y estaban desfasados.
-- Grafo y arbol TF nativos sobre rclpy, en lugar de paginas HTML con
-  dependencias de CDN alimentadas por llamadas periodicas a la CLI `ros2`.
-- Clasificacion de la salida de los nodos por nivel, parada fiable con
-  reinicio, favoritos y presets persistentes.
+- PyQt5, like the rest of the workspace, installable with `rosdep`.
+- Discovery through the ament index instead of `src/*/launch`.
+- Arguments always read from the launch file; before, the metadata replaced
+  them and were outdated.
+- Native graph and TF tree on rclpy, instead of HTML pages with CDN
+  dependencies fed by periodic calls to the `ros2` CLI.
+- Classification of the node output by level, reliable stop with restart,
+  persistent favourites and presets.

@@ -1,43 +1,42 @@
 # cobraflex_detection
 
-Deteccion de objetos sobre la ZED Mini del CobraFlex: vehiculos y senales de
-trafico. Un detector de la familia YOLO procesa la imagen izquierda
-rectificada; la posicion metrica de cada deteccion se obtiene del mapa de
-profundidad registrado a esa imagen. El mismo nodo funciona sobre la ZED Mini
-simulada en Gazebo y sobre la fisica.
+Object detection on the ZED Mini of the CobraFlex: vehicles and traffic signs.
+A detector of the YOLO family processes the rectified left image; the metric
+position of each detection comes from the depth map registered to that image.
+The same node runs on the ZED Mini simulated in Gazebo and on the physical one.
 
 ```mermaid
 flowchart LR
-    Z["ZED Mini<br/>zed_wrapper o Gazebo"] -- "imagen, camera_info,<br/>profundidad" --> D["object_detector"]
-    D -- "detections<br/>detections_3d" --> C["consumidores"]
-    D -- "detections/markers<br/>detections/image/compressed" --> R["RViz en el PC"]
+    Z["ZED Mini<br/>zed_wrapper or Gazebo"] -- "image, camera_info,<br/>depth" --> D["object_detector"]
+    D -- "detections<br/>detections_3d" --> C["consumers"]
+    D -- "detections/markers<br/>detections/image/compressed" --> R["RViz on the PC"]
 ```
 
-El nodo no publica `/cmd_vel` y puede ejecutarse junto a cualquier aplicacion
-de la capa 3 (teleoperacion, Nav2, seguimiento de carril).
+The node does not publish `/cmd_vel` and can run next to any application of
+layer 3 (teleoperation, Nav2, lane keeping).
 
-## Paquete independiente
+## Separate package
 
-Igual que `cobraflex_teleop_gui`, el paquete esta separado para mantener el
-runtime de inferencia fuera de las dependencias de `cobraflex`. Ningun paquete
-del workspace depende de este.
+Like `cobraflex_teleop_gui`, the package is separate to keep the inference
+runtime out of the dependencies of `cobraflex`. No package of the workspace
+depends on it.
 
-| Maquina | Runtime | Modelo |
+| Machine | Runtime | Model |
 | --- | --- | --- |
-| PC del laboratorio (Jazzy) | ONNX Runtime (CPU, `pip`) | `.onnx` |
-| Robot (Jetson, Humble) | TensorRT de JetPack (GPU) | `.engine`, generado en la propia Jetson |
-| Robot sin TensorRT | ONNX Runtime (CPU) | `.onnx`; carga la CPU que usan el wrapper de la ZED y el EKF |
+| Lab PC (Jazzy) | ONNX Runtime (CPU, `pip`) | `.onnx` |
+| Robot (Jetson, Humble) | TensorRT of JetPack (GPU) | `.engine`, built on the Jetson itself |
+| Robot without TensorRT | ONNX Runtime (CPU) | `.onnx`; loads the CPU that the ZED wrapper and the EKF use |
 
-`backends.py` elige el runtime por la extension del fichero. El motor TensorRT
-se ejecuta con los bindings de Python de JetPack y `libcudart` mediante
-`ctypes`, sin paquetes adicionales. Las versiones GPU de ONNX Runtime para
-JetPack 6 solo se distribuyen en indices pip de terceros.
+`backends.py` chooses the runtime by the file extension. The TensorRT engine
+runs with the Python bindings of JetPack and `libcudart` through `ctypes`,
+without additional packages. GPU builds of ONNX Runtime for JetPack 6 are only
+distributed on third-party pip indexes.
 
-## Modelo
+## Model
 
-El modelo no forma parte del repositorio. Exportacion de YOLO11n preentrenado
-en COCO, una vez, en el PC (entorno virtual propio; Ultralytics no es
-necesario para ejecutar el detector):
+The model is not part of the repository. Export of YOLO11n pretrained on COCO,
+once, on the PC (in a virtual environment of its own; Ultralytics is not needed
+to run the detector):
 
 ```bash
 python3 -m venv ~/venvs/yolo && source ~/venvs/yolo/bin/activate
@@ -47,49 +46,50 @@ python3 -c "from ultralytics import YOLO; YOLO('yolo11n.pt').export(format='onnx
 deactivate
 ```
 
-`imgsz=(384, 640)` (alto, ancho) se ajusta a las imagenes 16:9 de la ZED: una
-entrada cuadrada de 640x640 dedica el 44 % de los pixeles al relleno.
-`opset=17` es el maximo que admite TensorRT 8.6 de JetPack 6.0; sin el, la
-exportacion usa el opset mas reciente de la version de PyTorch instalada. El
-fichero `~/models/yolo11n.onnx` lleva en sus metadatos los nombres de las
-clases y el tamano de entrada.
+`imgsz=(384, 640)` (height, width) fits the 16:9 images of the ZED: a square
+640x640 input spends 44 % of its pixels on padding. `opset=17` is the highest
+that TensorRT 8.6 of JetPack 6.0 accepts; without it, the export uses the
+latest opset of the installed PyTorch version. The file
+`~/models/yolo11n.onnx` carries the class names and the input size in its
+metadata.
 
-Licencia: los pesos YOLO de Ultralytics se distribuyen bajo AGPL-3.0. El
-detector no importa Ultralytics y acepta otros modelos con el mismo formato
-de salida (`output_format` en `yolo.py`); la eleccion del modelo y de su
-licencia corresponde al usuario.
+Licence: the Ultralytics YOLO weights are distributed under AGPL-3.0. The
+detector does not import Ultralytics and accepts other models with the same
+output format (`output_format` in `yolo.py`); the choice of the model and of
+its licence rests with the user.
 
-Motor TensorRT en el robot, con el `.onnx` copiado a `~/models` de la Jetson:
+TensorRT engine on the robot, with the `.onnx` copied to `~/models` on the
+Jetson:
 
 ```bash
 /usr/src/tensorrt/bin/trtexec --onnx=$HOME/models/yolo11n.onnx \
   --saveEngine=$HOME/models/yolo11n.engine --fp16
 ```
 
-La compilacion tarda varios minutos. El motor depende de la GPU y de la
-version de TensorRT: tras una actualizacion de JetPack se vuelve a generar.
+The build takes several minutes. The engine depends on the GPU and on the
+TensorRT version: it is rebuilt after a JetPack update.
 
-## Ejecucion
+## Running
 
-Simulacion, un solo comando (Gazebo con `traffic_objects.world`, detector y
+Simulation, one command (Gazebo with `traffic_objects.world`, detector and
 RViz):
 
 ```bash
 ros2 launch cobraflex_detection object_detection_gazebo.launch.py
-ros2 launch cobraflex_teleop_gui teleop_gui.launch.py max_linear:=0.2   # recorrer la escena
+ros2 launch cobraflex_teleop_gui teleop_gui.launch.py max_linear:=0.2   # drive through the scene
 ```
 
-Robot, con las capas 1 y 2 en marcha
+Robot, with layers 1 and 2 running
 ([3_ROBOT_OPERATION.md](../../docs/3_ROBOT_OPERATION.md#76-object-detection)):
 
 ```bash
-# [C3] en el robot
+# [C3] on the robot
 ros2 launch cobraflex_detection object_detection.launch.py model:=$HOME/models/yolo11n.engine
 # [PC]
 rviz2 -d $(ros2 pkg prefix cobraflex_detection)/share/cobraflex_detection/rviz/object_detection.rviz
 ```
 
-Detector en el PC sobre la imagen comprimida del robot, sin profundidad (sin
+Detector on the PC on the compressed image of the robot, without depth (no
 `detections_3d`):
 
 ```bash
@@ -98,84 +98,84 @@ ros2 launch cobraflex_detection object_detection.launch.py \
   compressed_input:=true use_depth:=false
 ```
 
-Argumentos del launch: `platform` (`robot`, `sim`), `model`, `class_map`,
+Launch arguments: `platform` (`robot`, `sim`), `model`, `class_map`,
 `params_file`, `image_topic`, `camera_info_topic`, `depth_topic`, `use_depth`,
-`compressed_input`, `target_frame`, `use_sim_time`, `rviz`. Un topico vacio
-toma el valor de la plataforma:
+`compressed_input`, `target_frame`, `use_sim_time`, `rviz`. An empty topic
+takes the value of the platform:
 
-| Plataforma | Imagen | Profundidad | Reloj |
+| Platform | Image | Depth | Clock |
 | --- | --- | --- | --- |
-| `robot` | `/zed/zed_node/rgb/color/rect/image` | `/zed/zed_node/depth/depth_registered` | Real |
+| `robot` | `/zed/zed_node/rgb/color/rect/image` | `/zed/zed_node/depth/depth_registered` | System |
 | `sim` | `/camera/left/image` | `/camera/left/depth_image` | `/clock` |
 
-Los nombres del robot son los del wrapper de la ZED desde la version 5.1; un
-wrapper anterior publica `rgb/image_rect_color` y se ajusta con `image_topic:=`
-y `camera_info_topic:=`. Comprobacion: `ros2 topic list | grep zed_node`.
+The robot topic names are those of the ZED wrapper from version 5.1 on; an
+older wrapper publishes `rgb/image_rect_color`, set with `image_topic:=` and
+`camera_info_topic:=`. Check: `ros2 topic list | grep zed_node`.
 
-## Topicos de salida
+## Output topics
 
-| Topico | Tipo | Contenido |
+| Topic | Type | Content |
 | --- | --- | --- |
-| `detections` | `vision_msgs/Detection2DArray` | Todas las detecciones; caja en pixeles de la imagen; `class_id` = etiqueta del modelo (`car`, `stop sign`) |
-| `detections_3d` | `vision_msgs/Detection3DArray` | Detecciones con profundidad valida, en `target_frame` (por defecto `base_footprint`) |
-| `detections/markers` | `visualization_msgs/MarkerArray` | Cajas y etiquetas con distancia, para RViz |
-| `detections/image/compressed` | `sensor_msgs/CompressedImage` | Imagen anotada en JPEG; se codifica solo con suscriptores |
+| `detections` | `vision_msgs/Detection2DArray` | All detections; box in image pixels; `class_id` = label of the model (`car`, `stop sign`) |
+| `detections_3d` | `vision_msgs/Detection3DArray` | Detections with a valid depth, in `target_frame` (default `base_footprint`) |
+| `detections/markers` | `visualization_msgs/MarkerArray` | Boxes and labels with the distance, for RViz |
+| `detections/image/compressed` | `sensor_msgs/CompressedImage` | Annotated image in JPEG; encoded only when it has subscribers |
 
-En `detections_3d` el centro de la caja es el punto de la superficie visible
-en el centro de la caja de imagen: mediana de la profundidad en la zona
-central de la caja (`depth_roi_fraction`), retroproyectada con la `camera_info`.
-Tamano en `base_footprint`: `x` 0 (la extension en la direccion de vision no se
-observa), `y` ancho, `z` alto. Sin seguimiento entre imagenes: los campos `id`
-estan vacios. `vision_msgs` tiene la version 4.1.1 en Humble y en Jazzy, de
-modo que los mensajes son identicos en el robot y en el PC.
+In `detections_3d` the centre of the box is the point of the visible surface at
+the centre of the image box: the median of the depth over the central area of
+the box (`depth_roi_fraction`), back-projected with the `camera_info`. Size in
+`base_footprint`: `x` 0 (the extent along the viewing direction is not
+observed), `y` width, `z` height. No tracking between images: the `id` fields
+are empty. `vision_msgs` is at version 4.1.1 on Humble and on Jazzy, so the
+messages are identical on the robot and on the PC.
 
-## Parametros
+## Parameters
 
-`config/object_detector.yaml`; los principales:
+`config/object_detector.yaml`; the main ones:
 
-| Parametro | Defecto | Efecto |
+| Parameter | Default | Effect |
 | --- | --- | --- |
-| `confidence_threshold` | 0.35 | Puntuacion minima de una deteccion publicada |
-| `iou_threshold` | 0.45 | Solapamiento a partir del cual se fusionan dos cajas de la misma clase |
-| `max_rate_hz` | 10.0 | Frecuencia maxima de inferencia; las imagenes intermedias se descartan |
-| `output_format` | `auto` | `ultralytics`, `yolov5` o `end2end`; `auto` lo deduce de la forma de la salida |
-| `intra_op_threads` | 0 | Hilos de CPU de ONNX Runtime; 2 a 3 en la Jetson sin TensorRT |
-| `depth_roi_fraction` | 0.4 | Fraccion central de la caja usada para la profundidad |
-| `min_depth` / `max_depth` | 0.1 / 15.0 m | Profundidades validas |
-| `target_frame` | `base_footprint` | Marco de `detections_3d`; vacio = marco optico de la camara |
+| `confidence_threshold` | 0.35 | Minimum score of a published detection |
+| `iou_threshold` | 0.45 | Overlap above which two boxes of the same class are merged |
+| `max_rate_hz` | 10.0 | Maximum inference rate; the images in between are dropped |
+| `output_format` | `auto` | `ultralytics`, `yolov5` or `end2end`; `auto` infers it from the shape of the output |
+| `intra_op_threads` | 0 | CPU threads of ONNX Runtime; 2 to 3 on the Jetson without TensorRT |
+| `depth_roi_fraction` | 0.4 | Central fraction of the box used for the depth |
+| `min_depth` / `max_depth` | 0.1 / 15.0 m | Valid depths |
+| `target_frame` | `base_footprint` | Frame of `detections_3d`; empty = optical frame of the camera |
 
-## Clases
+## Classes
 
-`config/coco_traffic.yaml` selecciona de las 80 clases de COCO:
+`config/coco_traffic.yaml` selects from the 80 COCO classes:
 
-| Categoria | Clases |
+| Category | Classes |
 | --- | --- |
 | `vehicle` | `bicycle`, `car`, `motorcycle`, `bus`, `truck` |
 | `traffic_sign` | `stop sign` |
 | `traffic_light` | `traffic light` |
 
-COCO solo contiene una senal de trafico, `stop sign`. Las clases no listadas
-se descartan aunque sean la mejor clase de una caja.
+COCO contains a single traffic sign, `stop sign`. Classes not listed are
+discarded even when they are the best class of a box.
 
-## Modelo propio
+## Custom model
 
-Los vehiculos del laboratorio (otros CobraFlex) y las senales distintas de STOP
-requieren un modelo entrenado con ellos:
+The vehicles of the lab (other CobraFlex robots) and signs other than STOP
+require a model trained on them:
 
-1. **Imagenes.** Grabacion en el robot del topico comprimido, con la capa 2 en
-   marcha: `ros2 bag record /zed/zed_node/rgb/color/rect/image/compressed`;
-   extraccion de una imagen de cada pocas para evitar duplicados.
-2. **Etiquetado** en formato YOLO (CVAT, Label Studio u otra herramienta), con
-   las condiciones de luz y las distancias de uso.
-3. **Entrenamiento y exportacion** en el PC, partiendo de los pesos COCO:
+1. **Images.** Recording of the compressed topic on the robot, with layer 2
+   running: `ros2 bag record /zed/zed_node/rgb/color/rect/image/compressed`;
+   extraction of one image out of every few to avoid duplicates.
+2. **Labelling** in YOLO format (CVAT, Label Studio or another tool), under the
+   lighting conditions and at the distances of use.
+3. **Training and export** on the PC, starting from the COCO weights:
 
    ```bash
    yolo detect train data=lab.yaml model=yolo11n.pt imgsz=640 epochs=100
    python3 -c "from ultralytics import YOLO; YOLO('runs/detect/train/weights/best.pt').export(format='onnx', imgsz=(384, 640), opset=17)"
    ```
 
-4. **Mapa de clases** con las etiquetas del modelo, por ejemplo `lab.yaml`
-   junto al modelo, y `class_map:=` en el launch:
+4. **Class map** with the labels of the model, for example `lab.yaml` next to
+   the model, and `class_map:=` in the launch:
 
    ```yaml
    categories:
@@ -183,29 +183,29 @@ requieren un modelo entrenado con ellos:
      traffic_sign: [stop, give_way, priority_road, speed_limit_30]
    ```
 
-   La lista `labels` se omite para un `.onnx` de Ultralytics, que lleva los
-   nombres en sus metadatos; para un `.engine` es obligatoria, en el orden de
-   salida del modelo. Un mapa de clases con un numero de etiquetas distinto
-   del del modelo detiene el nodo al arrancar.
+   The `labels` list is omitted for an Ultralytics `.onnx`, which carries the
+   names in its metadata; for an `.engine` it is mandatory, in the output order
+   of the model. A class map whose number of labels differs from that of the
+   model stops the node at startup.
 
-## Limitaciones
+## Limitations
 
-- Alcance: un vehiculo de 0.2 m de ancho ocupa unos 30 pixeles a 2 m en la
-  imagen de 640x360 de la ZED; la deteccion fiable de objetos a escala del
-  laboratorio se limita a unos 2 m.
-- La profundidad de la ZED Mini es valida desde unos 0.1 m; superficies sin
-  textura o reflectantes dan huecos, y la deteccion queda entonces sin
-  posicion 3D.
-- Sin seguimiento: cada imagen se procesa de forma independiente.
-- El mundo `traffic_objects.world` descarga sus modelos de Gazebo Fuel en el
-  primer arranque.
+- Range: a vehicle 0.2 m wide spans about 30 pixels at 2 m in the 640x360
+  image of the ZED; reliable detection of lab-scale objects is limited to about
+  2 m.
+- The depth of the ZED Mini is valid from about 0.1 m; textureless or
+  reflective surfaces leave holes, and the detection then has no 3D position.
+- No tracking: each image is processed independently.
+- The `traffic_objects.world` world downloads its models from Gazebo Fuel on
+  the first start.
 
-## Pruebas
+## Tests
 
 ```bash
 colcon test --packages-select cobraflex_detection
 colcon test-result --verbose
 ```
 
-`test_yolo.py`, `test_class_map.py` y `test_geometry.py` no requieren ROS ni
-runtime de inferencia; `test_image_conversion.py` requiere `rclpy` y OpenCV.
+`test_yolo.py`, `test_class_map.py` and `test_geometry.py` require neither ROS
+nor an inference runtime; `test_image_conversion.py` requires `rclpy` and
+OpenCV.

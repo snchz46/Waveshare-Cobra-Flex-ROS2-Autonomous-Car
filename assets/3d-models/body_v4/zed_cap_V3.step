@@ -2158,8 +2158,8 @@ SOLID_ANGLE_UNIT()
 'Core Data for Automotive Mechanical Design Process');
 #2090=PRODUCT_CONTEXT('part definition',#2089,'mechanical');
 #2091=PRODUCT('zed_cap_V3','zed_cap_V3',
-'CobraFlex V3.3 - tapa de la abrazadera ZED Mini (imprimir con la cara
- inferior sobre la cama)',(#2090));
+'CobraFlex V3.3 - cap of the ZED Mini cradle (print with the bottom face on the
+ bed)',(#2090));
 #2092=PRESENTATION_STYLE_ASSIGNMENT((#2093));
 #2093=SURFACE_STYLE_USAGE(.BOTH.,#2096);
 #2094=SURFACE_STYLE_RENDERING_WITH_PROPERTIES($,#2100,(#2095));

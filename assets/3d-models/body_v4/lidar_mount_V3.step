@@ -1704,7 +1704,7 @@ SOLID_ANGLE_UNIT()
 'Core Data for Automotive Mechanical Design Process');
 #1640=PRODUCT_CONTEXT('part definition',#1639,'mechanical');
 #1641=PRODUCT('lidar_mount_V3','lidar_mount_V3',
-'CobraFlex V3 - pedestal RPLIDAR A2 (imprimir boca abajo)',(#1640));
+'CobraFlex V3 - RPLIDAR A2 pedestal (print upside down)',(#1640));
 #1642=PRESENTATION_STYLE_ASSIGNMENT((#1643));
 #1643=SURFACE_STYLE_USAGE(.BOTH.,#1646);
 #1644=SURFACE_STYLE_RENDERING_WITH_PROPERTIES($,#1650,(#1645));

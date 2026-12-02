@@ -187,7 +187,7 @@ Setup: **[docs/1_INSTALLATION.md](docs/1_INSTALLATION.md)** · Simulation:
 | **Digital twin** | URDF/Xacro with inertias derived from the CAD assembly; Gazebo Harmonic with LiDAR, IMU, ZED Mini (stereo RGB, depth, point cloud) and CSI lane camera; USD asset for Isaac Sim | [`urdf/`](src/cobraflex/urdf/) · [`worlds/`](src/cobraflex/worlds/) |
 | **State estimation** | EKF (`robot_localization`) with ZED visual odometry on the robot; one publisher of `odom → base_footprint` per stack | [03](docs/concepts/03_state_estimation.md) |
 | **SLAM** | SLAM Toolbox, asynchronous mode, separate profiles for simulation and hardware | [04](docs/concepts/04_slam_and_mapping.md) |
-| **Navigation** | Nav2: AMCL, NavFn global planner, DWB local controller, costmaps for the 0.266 × 0.188 m footprint | [05](docs/concepts/05_localization_and_navigation.md) |
+| **Navigation** | Nav2: AMCL, NavFn global planner, DWB local controller, costmaps for the 0.270 × 0.188 m footprint | [05](docs/concepts/05_localization_and_navigation.md) |
 | **Obstacle avoidance** | Reactive `/scan` → `/cmd_vel` node with scan timeout | `lidar_avoidance_node` |
 | **Lane perception** | Calibrated CV lane estimator (lateral offset, heading error, curvature); histogram tracker on the CSI camera | [06](docs/concepts/06_lane_perception_and_control.md) |
 | **Object detection** | YOLO detector of vehicles and traffic signs on the ZED Mini images, position from the depth map; TensorRT on the Jetson, ONNX Runtime on the PC; test world with vehicles and stop signs | [`cobraflex_detection`](src/cobraflex_detection/README.md) |
@@ -211,7 +211,7 @@ measured, assumed or open where applicable.
 | Parameter | Value |
 | --- | --- |
 | Total mass | 3.5 kg (measured) |
-| Footprint (L × W) | 0.266 × 0.188 m (V4.1 body, wheels and antennas) |
+| Footprint (L × W) | 0.270 × 0.188 m (V5.1 body, wheels and antennas) |
 | Wheel radius | 0.03725 m |
 | Track · wheelbase | 0.154 m · 0.120 m |
 | Max linear velocity | 0.35 m/s planned · 0.53 m/s clamp |
@@ -229,7 +229,7 @@ measured, assumed or open where applicable.
 | Stereo camera | Stereolabs ZED Mini, visual odometry and depth | `zed_wrapper` |
 | Lane camera | IMX219-160 on CSI, 90° HFOV, 640 × 360 at 20 Hz | `csi_camera_node` |
 | Power | 99 Wh powerbank (Jetson); 3S Li-ion pack (motors) | `/cobraflex/battery` |
-| Body | Printed PLA body V4.1: nine parts, about 0.30 kg, no supports | `body_link`, mesh `cobraflex_body.stl` |
+| Body | Printed PLA body: nine parts, about 0.30 kg, no supports; the mesh shows V5.1, the print files below are those of V4.1 | `body_link`, mesh `cobraflex_body.stl` |
 
 Velocity is limited at two levels: Nav2 plans within the planned limits, and
 the serial driver clamps to the platform limits before the firmware. Sources:
@@ -238,7 +238,8 @@ the serial driver clamps to the platform limits before the firmware. Sources:
 ### Printed body
 
 The front bay carries the RPLIDAR A2M8 on a 12 mm pedestal and the ZED Mini in
-a cradle pitched 15° nose down. The cabin holds the powerbank on two rails; its
+a cradle pitched 10° nose down, the pose of `zed_mount_joint` (15° in the V4.1
+print files below). The cabin holds the powerbank on two rails; its
 button and display are reached from outside through a push pin and a window.
 The wheels plate carries the lane camera at 0.30 rad nose down, the pose of
 `camera_joint_lane`. STL files oriented for printing, STEP files, print
@@ -507,9 +508,9 @@ comments (`D-43`, `SR-013`, `H-11`, `ODD-1`) refer to its records
 ## Acknowledgements
 
 This project is based on **[Axioma_robot](https://github.com/MrDavidAlv/Axioma_robot)**
-by [MrDavidAlv](https://github.com/MrDavidAlv) — *"Robot autónomo ROS2 Humble |
-SLAM + Nav2 + Gazebo | Navegación autónoma para logística industrial"*, released
-under the BSD licence.
+by [MrDavidAlv](https://github.com/MrDavidAlv) — *"Autonomous ROS2 Humble robot |
+SLAM + Nav2 + Gazebo | Autonomous navigation for industrial logistics"* (its
+description, translated), released under the BSD licence.
 
 Axioma_robot is a ROS 2 Humble autonomous robot on a 4WD skid-steer chassis
 with SLAM Toolbox and Nav2, the same platform class and software stack as this

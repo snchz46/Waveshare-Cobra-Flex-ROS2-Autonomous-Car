@@ -2245,8 +2245,8 @@ SOLID_ANGLE_UNIT()
 'Core Data for Automotive Mechanical Design Process');
 #2175=PRODUCT_CONTEXT('part definition',#2174,'mechanical');
 #2176=PRODUCT('zed_cradle_V3','zed_cradle_V3',
-'CobraFlex V3.3 - abrazadera ZED Mini: cuna con paredes, se cierra con
- zed_cap_V3 (imprimir con la base sobre la cama)',(#2175));
+'CobraFlex V3.3 - ZED Mini cradle with walls, closed by zed_cap_V3 (print with
+ the base on the bed)',(#2175));
 #2177=PRESENTATION_STYLE_ASSIGNMENT((#2178));
 #2178=SURFACE_STYLE_USAGE(.BOTH.,#2181);
 #2179=SURFACE_STYLE_RENDERING_WITH_PROPERTIES($,#2185,(#2180));

@@ -10,7 +10,7 @@ ones that act during the episode, not at spawn or on the policy weights):
   * ``observation_noise``  — zero-mean Gaussian noise added to the *perceived*
     lateral offset (SC-PERT-01). It feeds the policy observation **and** the cage
     state (both are downstream of perception); the verdict is still measured on
-    the true pose (Ch.8 §8.2.3, "proxy de percepción").
+    the true pose (Ch.8 §8.2.3, "perception proxy").
   * ``actuation_latency``  — a fixed delay (in control steps) between command and
     actuation (SC-PERT-02). The env buffers the ``/cmd_vel`` command by this many
     cycles.

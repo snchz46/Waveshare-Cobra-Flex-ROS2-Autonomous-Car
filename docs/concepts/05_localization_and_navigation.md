@@ -144,9 +144,9 @@ together with the map server, AMCL and RViz.
 | Critics (scale) | RotateToGoal, Oscillation, BaseObstacle (0.02), PathAlign (32), PathDist (32), GoalAlign (24), GoalDist (24) |
 | Goal tolerance | 0.05 m, 0.10 rad |
 
-**Costmaps**, resolution 0.025 m, footprint 0.266 × 0.188 m: an octagon around
-the robot with the V4.1 body, from the lane-camera pod at the front to the
-antennas at the rear
+**Costmaps**, resolution 0.025 m, footprint 0.270 × 0.188 m: a polygon around
+the robot with the V5.1 body, from the visor of the lane-camera pod at the
+front to the antennas at the rear
 
 | | Local | Global |
 | --- | --- | --- |

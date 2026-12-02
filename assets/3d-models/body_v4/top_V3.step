@@ -14435,8 +14435,8 @@ SOLID_ANGLE_UNIT()
 'Core Data for Automotive Mechanical Design Process');
 #13720=PRODUCT_CONTEXT('part definition',#13719,'mechanical');
 #13721=PRODUCT('top_V3','top_V3',
-'CobraFlex V4 - cabina del power bank con ventilacion (imprimir con el
- suelo sobre la cama)',(#13720));
+'CobraFlex V4 - power bank cabin with vents (print with the floor on the
+ bed)',(#13720));
 #13722=PRESENTATION_STYLE_ASSIGNMENT((#13723));
 #13723=SURFACE_STYLE_USAGE(.BOTH.,#13726);
 #13724=SURFACE_STYLE_RENDERING_WITH_PROPERTIES($,#13730,(#13725));

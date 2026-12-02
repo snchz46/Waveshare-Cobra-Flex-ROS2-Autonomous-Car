@@ -497,7 +497,7 @@ instead of the raw image).
 - The model is the pretrained COCO network: it detects real-looking cars,
   buses, trucks, motorcycles, bicycles, traffic lights and stop signs. Other
   signs and the other robots of the lab require a model trained on them
-  ([README of the package](../src/cobraflex_detection/README.md#modelo-propio)).
+  ([README of the package](../src/cobraflex_detection/README.md#custom-model)).
 - Without the engine, `model:=$HOME/models/yolo11n.onnx` runs the same model
   with ONNX Runtime on the CPU of the Jetson, which the ZED wrapper and the
   EKF also use; the inference rate is then lower.

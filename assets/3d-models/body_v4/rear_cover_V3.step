@@ -781,8 +781,8 @@ SOLID_ANGLE_UNIT()
 'Core Data for Automotive Mechanical Design Process');
 #700=PRODUCT_CONTEXT('part definition',#699,'mechanical');
 #701=PRODUCT('rear_cover_V3','rear_cover_V3',
-'CobraFlex V4 - tapa magnetica del puerto trasero (imprimir con la car
-a exterior sobre la cama)',(#700));
+'CobraFlex V4 - magnetic cover of the rear port (print with the outer face on
+ the bed)',(#700));
 #702=PRESENTATION_STYLE_ASSIGNMENT((#703));
 #703=SURFACE_STYLE_USAGE(.BOTH.,#706);
 #704=SURFACE_STYLE_RENDERING_WITH_PROPERTIES($,#710,(#705));

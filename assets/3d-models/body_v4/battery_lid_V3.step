@@ -3705,8 +3705,8 @@ SOLID_ANGLE_UNIT()
 'Core Data for Automotive Mechanical Design Process');
 #3614=PRODUCT_CONTEXT('part definition',#3613,'mechanical');
 #3615=PRODUCT('battery_lid_V3','battery_lid_V3',
-'CobraFlex V3.4 - tapa magnetica de la cabina del power bank (imprimir
- con la cara superior sobre la cama)',(#3614));
+'CobraFlex V3.4 - magnetic lid of the power bank cabin (print with the top face
+ on the bed)',(#3614));
 #3616=PRESENTATION_STYLE_ASSIGNMENT((#3617));
 #3617=SURFACE_STYLE_USAGE(.BOTH.,#3620);
 #3618=SURFACE_STYLE_RENDERING_WITH_PROPERTIES($,#3624,(#3619));

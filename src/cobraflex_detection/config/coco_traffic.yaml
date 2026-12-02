@@ -9,7 +9,7 @@
 #
 # COCO contains a single traffic-sign class, "stop sign". Other signs
 # (priority, give way, speed limits) and the vehicles of the laboratory require
-# a model trained on them, with its own class map (README.md, "Modelo propio").
+# a model trained on them, with its own class map (README.md, "Custom model").
 
 labels:
   - person

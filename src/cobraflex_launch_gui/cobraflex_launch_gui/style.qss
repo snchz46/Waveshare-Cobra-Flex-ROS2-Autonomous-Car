@@ -1,6 +1,6 @@
 * { font-family: ${font_ui}; font-size: ${fs_body}; }
 
-/* "Carrocería" theme: the colours of the robot body. Colour and font tokens
+/* "Bodywork" theme: the colours of the robot body. Colour and font tokens
    (c_*, font_*) come from theme.py and size tokens (fs_*, ctl_*) from
    density.py; density.load_style fills both. Signal red is the one accent;
    green marks Run; black marks the selection. Any other colour marks an

@@ -285,8 +285,8 @@ SOLID_ANGLE_UNIT()
 'Core Data for Automotive Mechanical Design Process');
 #229=PRODUCT_CONTEXT('part definition',#228,'mechanical');
 #230=PRODUCT('pb_pin_V3','pb_pin_V3',
-'CobraFlex V4 - pin del boton del power bank (imprimir con la cara ext
-erior sobre la cama)',(#229));
+'CobraFlex V4 - power bank button pin (print with the outer face on the
+ bed)',(#229));
 #231=PRESENTATION_STYLE_ASSIGNMENT((#232));
 #232=SURFACE_STYLE_USAGE(.BOTH.,#235);
 #233=SURFACE_STYLE_RENDERING_WITH_PROPERTIES($,#239,(#234));

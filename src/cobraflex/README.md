@@ -1,13 +1,13 @@
 # cobraflex
 
-Integracion ROS 2 del chasis CobraFlex 4WD:
+ROS 2 integration of the CobraFlex 4WD chassis:
 
-- Driver JSON por puerto serie
-- Evasion de obstaculos con LiDAR
-- Seguimiento de carril con camara CSI
-- Bringup de sensores, descripcion del robot y simulacion
+- JSON driver over the serial port
+- Obstacle avoidance with the LiDAR
+- Lane keeping with the CSI camera
+- Sensor bringup, robot description and simulation
 
-## Instalacion
+## Installation
 
 ```bash
 cd ~/ros2_ws
@@ -15,129 +15,129 @@ colcon build --packages-select cobraflex
 source install/setup.bash
 ```
 
-Dependencias de Python:
+Python dependencies:
 
 ```bash
 sudo apt install python3-serial python3-numpy python3-opencv
 ```
 
-## Nodos
+## Nodes
 
-### Driver del chasis
+### Chassis driver
 
-Convierte `/cmd_vel` en comandos JSON para el chasis CobraFlex.
+Converts `/cmd_vel` into JSON commands for the CobraFlex chassis.
 
 ```bash
 ros2 run cobraflex cobraflex_ros_driver
 ```
 
-Parametros:
+Parameters:
 
-| Parametro | Descripcion |
+| Parameter | Description |
 | --- | --- |
-| `port` | Puerto serie, por ejemplo `/dev/ttyACM1` |
-| `baud` | Velocidad en baudios; por defecto `115200` |
-| `max_linear` | Velocidad lineal maxima en m/s |
-| `max_angular` | Velocidad angular maxima en rad/s |
-| `turn_threshold` | Umbral de giro para las luces |
-| `cmd_timeout` | Temporizador de seguridad (deadman): segundos sin `/cmd_vel` antes de detener el robot; por defecto `0.5` |
-| `min_angular_in_place` | Velocidad angular minima de un giro sobre el sitio, en rad/s, para vencer el rozamiento estatico; por defecto `0.0` (desactivado). `0.2` con Nav2 y teleoperacion, `0.0` cuando conducen el safety cage o la politica RL. Argumento de launch del mismo nombre en `cobraflex_bringup.launch.xml` |
+| `port` | Serial port, for example `/dev/ttyACM1` |
+| `baud` | Baud rate; default `115200` |
+| `max_linear` | Maximum linear velocity in m/s |
+| `max_angular` | Maximum angular velocity in rad/s |
+| `turn_threshold` | Turn threshold for the lights |
+| `cmd_timeout` | Safety timer (deadman): seconds without `/cmd_vel` before the robot is stopped; default `0.5` |
+| `min_angular_in_place` | Minimum angular velocity of a turn in place, in rad/s, to overcome static friction; default `0.0` (disabled). `0.2` with Nav2 and teleoperation, `0.0` when the safety cage or the RL policy drives. Launch argument of the same name in `cobraflex_bringup.launch.xml` |
 
-El nodo reenvia el ultimo comando cada 50 ms, lo que anula el timeout del
-firmware. `cmd_timeout` es por tanto el unico mecanismo que detiene el robot si
-falla el nodo que publica. El valor `0.0` lo desactiva y solo se admite en
-banco de pruebas.
+The node resends the last command every 50 ms, so the firmware timeout never
+expires. `cmd_timeout` is therefore the only mechanism that stops the robot if
+the publishing node fails. The value `0.0` disables it and is only admissible
+on a test bench.
 
-### Evasion con LiDAR
+### LiDAR avoidance
 
-Se suscribe a `/scan` y publica `/cmd_vel` con evasion de obstaculos.
+Subscribes to `/scan` and publishes `/cmd_vel` with obstacle avoidance.
 
 ```bash
 ros2 run cobraflex lidar_avoidance_node
 ```
 
-Parametros:
+Parameters:
 
-| Parametro | Descripcion |
+| Parameter | Description |
 | --- | --- |
-| `front_angle_deg` | Semiangulo del sector frontal en grados |
-| `side_sample_deg` | Semiangulo de los sectores laterales |
-| `front_offset_deg` | Orientacion del eje de avance en el frame del scan; por defecto `180.0`, ya que el LiDAR esta montado girado media vuelta (`lidar_joint` con yaw = pi) |
-| `safe_distance` | Distancia minima de seguridad en metros |
-| `hard_stop_distance` | Distancia de parada |
-| `forward_speed` | Velocidad lineal de avance |
-| `scan_timeout` | Temporizador de seguridad: segundos sin `/scan` antes de detener el robot; por defecto `0.5` |
+| `front_angle_deg` | Half-angle of the front sector in degrees |
+| `side_sample_deg` | Half-angle of the side sectors |
+| `front_offset_deg` | Direction of the forward axis in the scan frame; default `180.0`, since the LiDAR is mounted rotated by half a turn (`lidar_joint` with yaw = pi) |
+| `safe_distance` | Minimum safety distance in metres |
+| `hard_stop_distance` | Stopping distance |
+| `forward_speed` | Forward linear velocity |
+| `scan_timeout` | Safety timer: seconds without `/scan` before the robot is stopped; default `0.5` |
 
-El nodo requiere un LiDAR de 360 grados: los sectores se indexan con envoltura
-modular sobre el anillo de rayos. Si el scan cubre menos de ~360 grados, el
-nodo emite un aviso y mantiene el robot detenido.
+The node requires a 360-degree LiDAR: the sectors are indexed with modular
+wrap-around over the ring of rays. If the scan covers less than ~360 degrees,
+the node issues a warning and keeps the robot stopped.
 
-### Seguimiento de carril
+### Lane keeping
 
-Camara CSI del Jetson, controlador clasico por histograma:
+CSI camera of the Jetson, classical histogram-based controller:
 
 ```bash
 ros2 run cobraflex lane_keeper_node
 ```
 
-Con launch y RViz:
+With launch file and RViz:
 
 ```bash
 ros2 launch cobraflex cobraflex_lane_keeper.launch.py
 ```
 
-Version para Gazebo (estimador CV calibrado y pure pursuit de `cobraflex_rl`):
+Gazebo version (calibrated CV estimator and pure pursuit from `cobraflex_rl`):
 
 ```bash
 ros2 launch cobraflex lane_keeper_gazebo.launch.py
 ```
 
-### Rango minimo del LiDAR en simulacion
+### Minimum LiDAR range in simulation
 
-`scan_min_range_node` recibe el scan de Gazebo en `scan_gz` y lo republica en
-`/scan` con `range_min = 0.15`; las lecturas mas cortas pasan a `inf`, como las
-publica `sllidar_ros2` con el RPLIDAR A2M8 real. El `gpu_lidar` sigue
-renderizando desde 0.015 m para que el propio robot tape el sector trasero; con
-un recorte cercano de 0.15 m ese sector se volveria transparente.
-`gazebo.launch.py` y `gazebo_mesh.launch.py` lo arrancan.
+`scan_min_range_node` receives the Gazebo scan on `scan_gz` and republishes it
+on `/scan` with `range_min = 0.15`; shorter readings become `inf`, as
+`sllidar_ros2` publishes them with the real RPLIDAR A2M8. The `gpu_lidar`
+still renders from 0.015 m so that the robot itself occludes the rear sector;
+with a near clip of 0.15 m that sector would become transparent.
+`gazebo.launch.py` and `gazebo_mesh.launch.py` start it.
 
-| Parametro | Descripcion |
+| Parameter | Description |
 | --- | --- |
-| `range_min` | Rango minimo en metros; por defecto `0.15` |
-| `input_topic` | Scan de Gazebo; por defecto `scan_gz` |
-| `output_topic` | Scan publicado; por defecto `scan` |
+| `range_min` | Minimum range in metres; default `0.15` |
+| `input_topic` | Gazebo scan; default `scan_gz` |
+| `output_topic` | Published scan; default `scan` |
 
 ## Launch files
 
-| Funcion | Comando |
+| Function | Command |
 | --- | --- |
-| Sensores | `ros2 launch cobraflex cobraflex_sensors.launch.xml` |
-| Descripcion del robot y driver | `ros2 launch cobraflex cobraflex_bringup.launch.xml` |
-| Modo automatico con evasion | `ros2 launch cobraflex cobraflex_automatic.launch.xml` |
-| Simulacion en Gazebo | `ros2 launch cobraflex gazebo.launch.py` |
-| Mapeado en simulacion | `ros2 launch cobraflex mapping.launch.py` |
-| Mapeado en hardware | `ros2 launch cobraflex cobraflex_mapping.launch.py` |
-| Navegacion autonoma en simulacion | `ros2 launch cobraflex navigation.launch.py` |
+| Sensors | `ros2 launch cobraflex cobraflex_sensors.launch.xml` |
+| Robot description and driver | `ros2 launch cobraflex cobraflex_bringup.launch.xml` |
+| Automatic mode with avoidance | `ros2 launch cobraflex cobraflex_automatic.launch.xml` |
+| Gazebo simulation | `ros2 launch cobraflex gazebo.launch.py` |
+| Mapping in simulation | `ros2 launch cobraflex mapping.launch.py` |
+| Mapping on hardware | `ros2 launch cobraflex cobraflex_mapping.launch.py` |
+| Autonomous navigation in simulation | `ros2 launch cobraflex navigation.launch.py` |
 
-La navegacion requiere un mapa guardado ([maps/README.md](maps/README.md)) y
-usa `config/nav2_params.yaml`, configurado con la geometria del robot
-(footprint de 0.266 x 0.188 m con el cuerpo V4.1, radio circunscrito 0.152 m,
-`base_footprint`).
-Mapa o parametros alternativos:
+Navigation requires a saved map ([maps/README.md](maps/README.md)) and uses
+`config/nav2_params.yaml`, configured with the geometry of the robot
+(footprint of 0.270 x 0.188 m with the V5.1 body, circumscribed radius
+0.152 m, `base_footprint`).
+Alternative map or parameters:
 
 ```bash
-ros2 launch cobraflex navigation.launch.py map:=/ruta/mapa.yaml params_file:=/ruta/params.yaml
+ros2 launch cobraflex navigation.launch.py map:=/path/to/map.yaml params_file:=/path/to/params.yaml
 ```
 
-Procedimiento completo en el robot real (encendido, bringup, aplicaciones,
-apagado): [docs/3_ROBOT_OPERATION.md](../../docs/3_ROBOT_OPERATION.md).
+Complete procedure on the real robot (power-up, bringup, applications,
+shutdown): [docs/3_ROBOT_OPERATION.md](../../docs/3_ROBOT_OPERATION.md).
 
-## Ejecutables
+## Executables
 
-Ejecutables registrados en `setup.py`; son los unicos validos para
+Executables registered in `setup.py`; they are the only valid ones for
 `ros2 run cobraflex ...`:
 
-| Ejecutable | Modulo |
+| Executable | Module |
 | --- | --- |
 | `cobraflex_ros_driver` | `cobraflex.cobraflex_ros_driver` |
 | `lidar_avoidance_node` | `cobraflex.lidar_avoidance_node` |

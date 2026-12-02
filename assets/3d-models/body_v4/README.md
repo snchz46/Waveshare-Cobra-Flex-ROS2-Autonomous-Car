@@ -7,6 +7,11 @@ its button and display reached from outside through a push pin and a window;
 the wheels plate carries the lane camera at 0.30 rad nose down, the pose of
 `camera_joint_lane` in the URDFs.
 
+The URDFs follow the ZED cradle of the V5.1 body, pitched 10°, whose files are
+not in this folder. With the 15° cradle of this folder, `zed_pitch`,
+`zed_mount_*` and `zed_center_*` have to be set back to the values given in the
+comment above them in the URDFs.
+
 V4.1 is the current revision. It raises the powerbank cabin by 4.5 mm after the
 first assembly test, adds the rails and the counterbores for the socket-head
 screws under the powerbank, and shortens the button pin. The other parts are
@@ -114,8 +119,8 @@ All screws are M3 except those of the ZED Mini and the lane camera (M2).
 
 ## ROS package
 
-The URDFs draw this body assembled, with one mesh:
-[`src/cobraflex/meshes/cobraflex_body.stl`](../../../src/cobraflex/meshes/README.md).
-The inertia of `body_link` is integrated on these parts
+The URDFs draw the body assembled, with one mesh:
+[`src/cobraflex/meshes/cobraflex_body.stl`](../../../src/cobraflex/meshes/README.md),
+which shows the V5.1 body. The inertia of `body_link` is integrated on these parts
 ([parameters.md §2.1](../../Mathematical%20Model/parameters.md#21-total-robot-mass)).
 A change to the CAD requires both files to be regenerated.

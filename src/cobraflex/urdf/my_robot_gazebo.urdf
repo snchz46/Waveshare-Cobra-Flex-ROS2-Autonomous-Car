@@ -41,15 +41,20 @@
                          on the line of its two M2 threads
            zed_center_*  camera centre (mount + height/2 along the pitched z
                          axis); also the position of imu_link
-           zed_pitch     cradle pitch, 15 deg nose down -->
+           zed_pitch     cradle pitch, 10 deg nose down
+         The zed_* values follow the 10 deg cradle of the V5.1 body (Inventor
+         assembly "Car HW Prototype V5"), which keeps the cable of the
+         right-angle USB-C plug clear of the LiDAR beam. With the 15 deg cradle
+         of the V4.1 print files they were mount (0.0848, 0.1195), centre
+         (0.0882, 0.1323) and pitch 0.2618. -->
     <xacro:property name="body_link_z" value="${wheel_radius + body_height/2 + chassis_height/2 - 0.01}" />
     <xacro:property name="lidar_scan_x" value="0.035" />
     <xacro:property name="lidar_scan_z" value="0.15305" />
-    <xacro:property name="zed_mount_x" value="0.0848" />
-    <xacro:property name="zed_mount_z" value="0.1195" />
-    <xacro:property name="zed_center_x" value="0.0882" />
-    <xacro:property name="zed_center_z" value="0.1323" />
-    <xacro:property name="zed_pitch" value="0.2618" />
+    <xacro:property name="zed_mount_x" value="0.0844" />
+    <xacro:property name="zed_mount_z" value="0.1174" />
+    <xacro:property name="zed_center_x" value="0.0867" />
+    <xacro:property name="zed_center_z" value="0.1305" />
+    <xacro:property name="zed_pitch" value="0.1745" />
 
     <link name="base_footprint"/>
 
@@ -179,7 +184,7 @@
         </visual>
         <!-- ZED cradle bed -->
         <visual>
-            <origin xyz="0.09275 0 ${0.11527 - body_link_z}" rpy="0 ${zed_pitch} 0"/>
+            <origin xyz="0.09263 0 ${0.11393 - body_link_z}" rpy="0 ${zed_pitch} 0"/>
             <geometry><box size="0.0305 0.128 0.004"/></geometry>
             <material name="grey" />
         </visual>

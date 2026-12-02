@@ -1,4 +1,4 @@
-"""Colours and type of the window: the "Carrocería" theme, after the materials of the robot.
+"""Colours and type of the window: the "Bodywork" theme, after the materials of the robot.
 
 The palette comes from the V4.1 body of the CobraFlex: the grey PLA lid is
 the ground, the white PLA shell the panels, the black of the tyres and

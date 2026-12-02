@@ -38,15 +38,20 @@
                          on the line of its two M2 threads
            zed_center_*  camera centre (mount + height/2 along the pitched z
                          axis); also the position of imu_link
-           zed_pitch     cradle pitch, 15 deg nose down -->
+           zed_pitch     cradle pitch, 10 deg nose down
+         The zed_* values follow the 10 deg cradle of the V5.1 body (Inventor
+         assembly "Car HW Prototype V5"), which keeps the cable of the
+         right-angle USB-C plug clear of the LiDAR beam. With the 15 deg cradle
+         of the V4.1 print files they were mount (0.0848, 0.1195), centre
+         (0.0882, 0.1323) and pitch 0.2618. -->
     <xacro:property name="body_link_z" value="${wheel_radius + body_height/2 + chassis_height/2 - 0.01}" />
     <xacro:property name="lidar_scan_x" value="0.035" />
     <xacro:property name="lidar_scan_z" value="0.15305" />
-    <xacro:property name="zed_mount_x" value="0.0848" />
-    <xacro:property name="zed_mount_z" value="0.1195" />
-    <xacro:property name="zed_center_x" value="0.0882" />
-    <xacro:property name="zed_center_z" value="0.1323" />
-    <xacro:property name="zed_pitch" value="0.2618" />
+    <xacro:property name="zed_mount_x" value="0.0844" />
+    <xacro:property name="zed_mount_z" value="0.1174" />
+    <xacro:property name="zed_center_x" value="0.0867" />
+    <xacro:property name="zed_center_z" value="0.1305" />
+    <xacro:property name="zed_pitch" value="0.1745" />
 
     <link name="base_footprint">
         <visual>
@@ -84,11 +89,12 @@
     </joint>
 
     <link name="body_link">
-        <!-- cobraflex_body.stl: V4 body. bot_V3 with the tapered cable chamber,
-             the side fairings and the rear port, the port cover, the top_V3
-             powerbank cabin with the display window and the button pin, its lid,
-             LiDAR pedestal, ZED cradle and cap, and cam_plate_V4 with the
-             lane-camera pod, in millimetres in the Plate_bot frame of the CAD,
+        <!-- cobraflex_body.stl: V5.1 body. bot_V5 with the tapered cable chamber,
+             the side fairings and the rear port, the port cover, the top_V5
+             powerbank cabin with the display window, the button pin and the pad
+             of the display dock, its lid, LiDAR pedestal, ZED cradle (10 deg)
+             and cap, and cam_plate_V4 with the lane-camera pod and its visor;
+             without the display dock. In millimetres in the Plate_bot frame of the CAD,
              whose origin is (0.005, 0, 0.10725) in base_footprint. -->
         <visual>
             <origin xyz="0.005 0 ${0.10725 - body_link_z}" rpy="0 0 0"/>

@@ -267,7 +267,7 @@
   <joint name="zedm_mount_joint" type="fixed">
     <parent link="body_link" />
     <child link="zedm_camera_link" />
-    <origin rpy="0 0.2618 0" xyz="0.0848 0 0.01225" />
+    <origin rpy="0 0.1745 0" xyz="0.0844 0 0.01015" />
   </joint>
   <link name="camera_link_lane">
     <visual>
@@ -296,7 +296,7 @@
   </joint>
   <link name="imu_link" />
   <joint name="imu_joint" type="fixed">
-    <origin rpy="0 0.2618 0" xyz="0.0882 0 0.02505" />
+    <origin rpy="0 0.1745 0" xyz="0.0867 0 0.02325" />
     <parent link="body_link" />
     <child link="imu_link" />
   </joint>

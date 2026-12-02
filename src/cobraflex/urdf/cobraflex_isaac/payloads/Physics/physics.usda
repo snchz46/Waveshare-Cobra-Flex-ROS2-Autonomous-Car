@@ -285,9 +285,9 @@ over "cobraflex_robot"
             prepend rel physics:body0 = </cobraflex_robot/Geometry/base_footprint/base_link/body_link>
             custom rel physics:body1
             prepend rel physics:body1 = </cobraflex_robot/Geometry/base_footprint/base_link/body_link/zedm_camera_link>
-            point3f physics:localPos0 = (0.0848, 0, 0.01225)
+            point3f physics:localPos0 = (0.0844, 0, 0.01015)
             point3f physics:localPos1 = (0, 0, 0)
-            quatf physics:localRot0 = (0.9914449, 0, 0.1305262, 0)
+            quatf physics:localRot0 = (0.9961961, 0, 0.0871393, 0)
             quatf physics:localRot1 = (1, 0, 0, 0)
         }
 
