@@ -248,9 +248,9 @@ def test_dot_plain_output_is_parsed():
     source, names = build_dot(nodes, edges, "LR")
     assert 'n0 -> n1 [label="/topic name"];' in source
     plain = ("graph 1 3 1\n"
-             "node n0 0.5 0.5 1 0.5 \"\" solid box black lightgrey\n"
-             "node n1 2.5 0.5 1 0.5 \"\" solid box black lightgrey\n"
-             "edge n0 n1 4 1 0.5 1.5 0.5 1.5 0.5 2 0.5 \"/topic name\" 1.5 0.7 solid black\n"
+             'node n0 0.5 0.5 1 0.5 "" solid box black lightgrey\n'
+             'node n1 2.5 0.5 1 0.5 "" solid box black lightgrey\n'
+             'edge n0 n1 4 1 0.5 1.5 0.5 1.5 0.5 2 0.5 "/topic name" 1.5 0.7 solid black\n'
              "stop\n")
     layout = parse_plain(plain, names, edges)
     assert layout.centers == {"a": (36.0, 36.0), "b": (180.0, 36.0)}

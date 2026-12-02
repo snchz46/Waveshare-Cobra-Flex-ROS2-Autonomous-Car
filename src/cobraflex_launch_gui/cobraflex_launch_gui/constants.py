@@ -11,6 +11,13 @@ FORCE_KILL_TIMEOUT_MS = 8000
 #: Time between the window's SIGTERM and SIGKILL.
 SIGKILL_TIMEOUT_MS = 3000
 
+#: When ros2 launch exits on its own (not through Stop), the processes still
+#: alive in its group after this time receive SIGTERM, and SIGKILL after
+#: SIGKILL_TIMEOUT_MS. ros2 launch signals only its direct children: closing
+#: the Gazebo window ends gazebo.launch.py and leaves the gz sim server behind
+#: its sh and ruby wrappers running.
+LEFTOVER_GRACE_MS = 3000
+
 #: QProcess.waitForStarted timeout.
 PROCESS_START_TIMEOUT_MS = 3000
 
@@ -113,6 +120,21 @@ SEQUENCE_STEP_TIMEOUT_S = 60.0
 PROCESS_REFRESH_MS = 2000
 ORPHAN_CHECK_MS = 5000
 KILL_GRACE_MS = 3000
+
+#: Views tab: how often the windows of the display are listed while a launch
+#: of this window runs or the tab is open, to dock new RViz, Gazebo and rqt
+#: windows. Each scan runs xprop once, plus once per new window; a new window
+#: shows on the desktop for at most this long before it is taken.
+DOCK_SCAN_MS = 500
+
+#: A window to dock is first released by the window manager: checked at this
+#: period, given up after DOCK_RELEASE_TIMEOUT_S.
+DOCK_RELEASE_POLL_MS = 100
+DOCK_RELEASE_TIMEOUT_S = 3.0
+
+#: A docked window that the window manager takes back (it shows in its client
+#: list again) is docked again at most this many times.
+DOCK_MAX_ESCAPES = 2
 
 #: Recordings (ros2 bag record) are written below this directory.
 BAG_DIR_ENV = "COBRAFLEX_BAG_DIR"

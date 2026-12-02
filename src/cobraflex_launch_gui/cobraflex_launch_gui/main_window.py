@@ -6,10 +6,10 @@ import re
 import signal
 import socket
 import time
-from typing import Dict, List, Optional, Set
+from typing import Dict, List, Optional, Set, Tuple
 
 from PyQt5.QtCore import QEvent, Qt, QTimer
-from PyQt5.QtGui import QKeySequence
+from PyQt5.QtGui import QGuiApplication, QKeySequence
 from PyQt5.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -30,22 +30,22 @@ from cobraflex_launch_gui.constants import (
     BAG_DIR_DEFAULT,
     BAG_DIR_ENV,
     BATTERY_REFRESH_MS,
+    DOCK_SCAN_MS,
     FILTER_CHIPS,
     KILL_GRACE_MS,
     ORPHAN_CHECK_MS,
     PROCESS_REFRESH_MS,
-    STOP_MOTION_MAX_MS,
-    STOP_MOTION_MIN_MS,
-    STOP_MOTION_PERIOD_MS,
     UPTIME_TICK_MS,
 )
-from cobraflex_launch_gui.deps import plan_run
 from cobraflex_launch_gui.density import current as active_density, margins, px, size
+from cobraflex_launch_gui.deps import plan_run
+from cobraflex_launch_gui.dock import candidates, WindowFinder, Xcb, XWindow
 from cobraflex_launch_gui.graph_view import RosGraphPage, TfTreePage
 from cobraflex_launch_gui.icons import pixmap
 from cobraflex_launch_gui.meta import credit_lines, load_meta
 from cobraflex_launch_gui.model import Launch, list_sections, LogEntry, missing_required
 from cobraflex_launch_gui.processes import (
+    alive,
     format_age,
     Instance,
     MockProcessScanner,
@@ -53,11 +53,12 @@ from cobraflex_launch_gui.processes import (
     still_alive,
     terminate,
 )
-from cobraflex_launch_gui.sequence import RunSequence, Step
+from cobraflex_launch_gui.sequence import MotionHold, RunSequence, Step
 from cobraflex_launch_gui.state import UserState
 from cobraflex_launch_gui.system_page import BatteryPill, SystemPage
 from cobraflex_launch_gui.theme import PALETTE
 from cobraflex_launch_gui.touch_page import TouchLaunchesPage
+from cobraflex_launch_gui.views_page import ViewsPage
 from cobraflex_launch_gui.widgets import (
     CommandPalette,
     enable_kinetic_scroll,
@@ -115,7 +116,7 @@ class LaunchGui(QMainWindow):
         #: Recordings of this session: pseudo-launches that run ros2 bag record.
         self.recordings: List[Launch] = []
         self.sequence: Optional[RunSequence] = None
-        self._stop_motion_timer: Optional[QTimer] = None
+        self._motion_hold: Optional[MotionHold] = None
         if recording_presets is None:
             recording_presets = load_meta().recording_presets()
         self._bag_dir = Path(os.environ.get(BAG_DIR_ENV) or BAG_DIR_DEFAULT).expanduser()
@@ -155,8 +156,36 @@ class LaunchGui(QMainWindow):
         self.system_page.record_requested.connect(self._on_record)
         self.system_page.stop_requested.connect(self._on_stop_any)
         self.system_page.kill_requested.connect(self._on_kill_instances)
+        # Docking of RViz, Gazebo and rqt windows: real runs on X11 only.
+        if isinstance(self.scanner, ProcessScanner):
+            unavailable = WindowFinder.unavailable_reason(QGuiApplication.platformName())
+        else:
+            unavailable = "No window is docked in mock mode: the mock runs start no process."
+        self._window_finder: Optional[WindowFinder] = None
+        xcb: Optional[Xcb] = None
+        if not unavailable:
+            try:
+                xcb = Xcb()
+                self._window_finder = WindowFinder()
+            except OSError as exc:
+                unavailable = f"Docking is not available: {exc}"
+        #: Windows not docked again on their own: undocked by the user, or
+        #: refused by the window manager.
+        self._undocked: Set[int] = set()
+        self._dock_ticks = 0
+        self.views_page = ViewsPage(
+            unavailable, self._launch_name, state.auto_dock,
+            xcb=xcb,
+            released=self._window_finder.withdrawn if self._window_finder else None)
+        self.views_page.dock_requested.connect(self._on_dock_request)
+        self.views_page.undocked.connect(self._undocked.add)
+        self.views_page.auto_dock_changed.connect(state.set_auto_dock)
+        self.views_page.dock_preference.connect(state.set_dock_choice)
+        self.views_page.docked_window.connect(self._on_window_docked)
+        self.views_page.dock_failed.connect(self._on_dock_failed)
         self.stack = QStackedWidget()
-        for page in (launches_page, self.graph_page, self.tf_page, self.system_page):
+        for page in (launches_page, self.graph_page, self.tf_page, self.system_page,
+                     self.views_page):
             self.stack.addWidget(page)
         outer.addWidget(self.stack, 1)
         # On the touch screen the credit ends the launch list instead: a
@@ -180,6 +209,10 @@ class LaunchGui(QMainWindow):
         self.process_timer.timeout.connect(self._scan_processes)
         self.process_timer.start(ORPHAN_CHECK_MS)
         self._scan_processes()
+        self.dock_timer = QTimer(self)
+        self.dock_timer.timeout.connect(self._scan_windows)
+        if self._window_finder is not None:
+            self.dock_timer.start(DOCK_SCAN_MS)
         self._install_shortcuts()
 
     # Lifecycle --------------------------------------------------------------
@@ -205,9 +238,13 @@ class LaunchGui(QMainWindow):
         self.graph_page.set_active(False)
         self.tf_page.set_active(False)
         self.process_timer.stop()
+        self.dock_timer.stop()
         if self.sequence is not None:
             self.sequence.cancel("window closed")
         self.backend.shutdown()
+        # Windows that outlive the launches (started from a terminal) would
+        # be destroyed together with this window.
+        self.views_page.undock_all()
         super().closeEvent(event)
 
     def resizeEvent(self, event) -> None:  # noqa: N802 - Qt API
@@ -386,8 +423,8 @@ class LaunchGui(QMainWindow):
         h.setSpacing(px(2))
         self.tab_buttons: List[QPushButton] = []
         # Short labels on the touch screen, whose tab bar also holds the status.
-        labels = (["Launches", "Graph", "TF", "System"] if self._density.touch
-                  else ["Launches", "ROS Graph", "TF Tree", "System"])
+        labels = (["Launches", "Graph", "TF", "System", "Views"] if self._density.touch
+                  else ["Launches", "ROS Graph", "TF Tree", "System", "Views"])
         for i, label in enumerate(labels):
             b = QPushButton(label)
             b.setObjectName("tab")
@@ -804,6 +841,10 @@ class LaunchGui(QMainWindow):
         else:
             self._on_stop(uid)
 
+    def _launch_name(self, uid: str) -> str:
+        la = self._launch(uid)
+        return la.name if la is not None else uid
+
     def _launch_title(self, uid: str) -> str:
         la = self._launch(uid) or next((r for r in self.recordings if r.uid == uid), None)
         return f"{la.pkg} / {la.name}" if la is not None else uid
@@ -892,7 +933,7 @@ class LaunchGui(QMainWindow):
         QShortcut(QKeySequence("Ctrl+R"), self, activated=self._run_selected)
         QShortcut(QKeySequence("Ctrl+E"), self, activated=self._stop_selected)
         QShortcut(QKeySequence("F11"), self, activated=self._toggle_fullscreen)
-        for i in range(4):
+        for i in range(5):
             QShortcut(QKeySequence(f"Ctrl+{i + 1}"), self,
                       activated=lambda idx=i: self._on_tab_changed(idx))
 
@@ -944,33 +985,22 @@ class LaunchGui(QMainWindow):
                   and la.state in ("running", "stopping")]
         for la in movers:
             self.backend.stop(la)
-        if self._stop_motion_timer is not None:
-            self._stop_motion_timer.stop()
-        started = time.monotonic()
-        timer = QTimer(self)
-        self._stop_motion_timer = timer
-
-        def tick() -> None:
-            try:
-                self._ros.publish_stop()
-            except Exception as exc:
-                timer.stop()
-                self.show_toast("err", "Zero /cmd_vel not sent", str(exc))
-                return
-            elapsed = (time.monotonic() - started) * 1000.0
-            moving = any(la.state in ("running", "stopping") for la in movers)
-            if elapsed >= STOP_MOTION_MAX_MS or (elapsed >= STOP_MOTION_MIN_MS and not moving):
-                timer.stop()
-                others = self._ros.publishers_of("/cmd_vel")
-                if others:
-                    self.show_toast("err", "/cmd_vel still has publishers",
-                                    ", ".join(others) + " (not started by this window)")
-
-        timer.timeout.connect(tick)
-        timer.start(STOP_MOTION_PERIOD_MS)
-        tick()
+        if self._motion_hold is not None:
+            self._motion_hold.cancel()
+            self._motion_hold.deleteLater()
+        hold = MotionHold(self._ros, movers, self)
+        hold.failed.connect(lambda msg: self.show_toast("err", "Zero /cmd_vel not sent", msg))
+        hold.finished.connect(self._on_motion_hold_finished)
+        self._motion_hold = hold
+        hold.begin()
         names = ", ".join(la.name for la in movers) or "no launch of this window drives the robot"
         self.show_toast("stop", "Motion stopped", f"{names}; zero /cmd_vel sent")
+
+    def _on_motion_hold_finished(self, others: List[str]) -> None:
+        """Warn about /cmd_vel publishers that Stop motion could not stop."""
+        if others:
+            self.show_toast("err", "/cmd_vel still has publishers",
+                            ", ".join(others) + " (not started by this window)")
 
     # Live processes -----------------------------------------------------------
 
@@ -995,6 +1025,55 @@ class LaunchGui(QMainWindow):
         if self.stack.currentIndex() == 3:
             self.system_page.show_instances(self.instances)
         return self.instances
+
+    # Docked windows -----------------------------------------------------------
+
+    def _scan_windows(self) -> None:
+        """Dock the new windows of running launches; offer the others; drop the gone."""
+        finder = self._window_finder
+        self._dock_ticks += 1
+        for wid in self.views_page.docked_ids():
+            d = self.views_page.docked(wid)
+            # Docked windows leave the client list of the window manager: the
+            # process is checked on every scan, the X window now and then.
+            if not alive([d.xw.pid]) or (self._dock_ticks % 5 == 0
+                                         and not finder.exists(wid)):
+                self.views_page.remove(wid)
+        launch_pids = self._launch_pids()
+        if not launch_pids and self.stack.currentIndex() != 4:
+            return
+        offers: List[Tuple[XWindow, str]] = []
+        for xw, uid in candidates(finder.windows(), os.getpid(), launch_pids):
+            if self.views_page.docked(xw.wid) is not None:
+                # In the client list again: the window manager took it back.
+                if not self.views_page.taken_back(xw.wid):
+                    self._undocked.add(xw.wid)
+                    self.show_toast("err", f"{xw.label} not docked",
+                                    "the window manager keeps taking it back")
+            if self.views_page.is_known(xw.wid):
+                continue
+            # The tick of a kind of window wins over "Dock new windows".
+            choice = self.state.dock_choice(xw.kind)
+            wanted = self.state.auto_dock if choice is None else choice
+            if uid and wanted and xw.wid not in self._undocked:
+                self.views_page.request_dock(xw, uid)
+                continue
+            offers.append((xw, uid))
+        self.views_page.show_offers(offers)
+
+    def _on_dock_request(self, wid: int) -> None:
+        # Ticked again: docked again on its own after a later undock-redock.
+        self._undocked.discard(wid)
+
+    def _on_window_docked(self, wid: int, title: str) -> None:
+        # The window left the desktop: show where it went. No notification,
+        # a launch with three windows would raise three.
+        self._on_tab_changed(4)
+
+    def _on_dock_failed(self, wid: int, label: str, reason: str) -> None:
+        # Left on the desktop and offered, not requested again on every scan.
+        self._undocked.add(wid)
+        self.show_toast("err", f"{label} not docked", reason)
 
     def _on_kill_instances(self, instances: List[Instance]) -> None:
         """Kill instances after a confirmation: SIGTERM, then SIGKILL for survivors."""

@@ -347,7 +347,7 @@ class SystemPage(QWidget):
 
     def _select_preset(self, idx: int) -> None:
         if not self._presets:
-            self.preset_info.setText("No topic sets: add \"recordings\" to launches.yaml.")
+            self.preset_info.setText('No topic sets: add "recordings" to launches.yaml.')
             return
         self._preset_index = idx
         for i, b in enumerate(self._preset_buttons):

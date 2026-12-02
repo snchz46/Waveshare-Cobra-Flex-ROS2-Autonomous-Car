@@ -24,5 +24,7 @@ import pytest
 def test_pep257():
     package_root = Path(__file__).resolve().parents[1]
     os.chdir(package_root)
-    rc = main(argv=['.', 'test'])
-    assert rc == 0, 'Found code style errors / warnings'
+    # The docstring summary starts on the first line (D212), as in the rest of
+    # the package and in setup.cfg; D213 asks for the opposite.
+    rc = main(argv=[".", "test", "--add-ignore", "D213"])
+    assert rc == 0, "Found code style errors / warnings"

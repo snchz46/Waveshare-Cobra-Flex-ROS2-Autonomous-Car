@@ -18,6 +18,7 @@ from PyQt5.QtCore import QProcess, QProcessEnvironment, QTimer
 
 from cobraflex_launch_gui.constants import (
     FORCE_KILL_TIMEOUT_MS,
+    LEFTOVER_GRACE_MS,
     LOGS_MAX_PER_LAUNCH,
     MOCK_LOG_TICK_MS,
     PROCESS_START_TIMEOUT_MS,
@@ -398,8 +399,26 @@ class RosBackend(Backend):
         launch.uptime = 0
         self.on_state_changed(launch)
         running.process.deleteLater()
+        if not running.stopping and running.pgid:
+            # Stop escalates through _escalate; an exit on its own has no
+            # such timer, and what the launch left in its group would become
+            # an orphan.
+            pgid = running.pgid
+            QTimer.singleShot(LEFTOVER_GRACE_MS,
+                              lambda: self._end_leftovers(launch, pgid, signal.SIGTERM))
         if running.restart:
             self.run(launch)
+
+    def _end_leftovers(self, launch: Launch, pgid: int, sig: int) -> None:
+        """SIGTERM the group of a launch that exited on its own; SIGKILL later."""
+        if not self._signal_group(pgid, sig):
+            return
+        name = signal.Signals(sig).name
+        self._log(launch, "WARN", f"process group {pgid} still running after ros2 launch "
+                                  f"exited; {name} sent")
+        if sig == signal.SIGTERM:
+            QTimer.singleShot(SIGKILL_TIMEOUT_MS,
+                              lambda: self._end_leftovers(launch, pgid, signal.SIGKILL))
 
 
 # --- MockBackend ------------------------------------------------------------

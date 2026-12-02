@@ -146,7 +146,7 @@ def size(token: str) -> int:
 
 
 def margins(left: float, top: float, right: float, bottom: float) -> Tuple[int, int, int, int]:
-    """Return layout margins in screen pixels, for setContentsMargins(*margins(...))."""
+    """Return layout margins in screen pixels, to unpack into setContentsMargins."""
     return px(left), px(top), px(right), px(bottom)
 
 

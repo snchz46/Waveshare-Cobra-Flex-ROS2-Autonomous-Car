@@ -1130,7 +1130,7 @@ class LogsPanel(QFrame):
     def _entry_html(entry: LogEntry) -> str:
         color = LOG_LEVEL_COLORS.get(entry.level, PALETTE["c_log_info"])
         node = (f'<span style="color:{PALETTE["c_log_info"]};">'
-                f'[{html.escape(entry.node)}]</span> ' if entry.node else "")
+                f"[{html.escape(entry.node)}]</span> " if entry.node else "")
         return (f'<span style="color:{PALETTE["c_code_dim"]};">{entry.fmt_time()}</span> '
                 f'<span style="color:{color};">[{entry.level}]</span> {node}'
                 f'<span style="color:{PALETTE["c_code_fg"]};">{html.escape(entry.msg)}</span>')

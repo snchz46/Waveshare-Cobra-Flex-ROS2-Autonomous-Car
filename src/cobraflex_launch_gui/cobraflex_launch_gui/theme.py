@@ -58,7 +58,7 @@ PALETTE: Dict[str, str] = {
 #: desktop of the lab PCs and of the Jetson and takes over without it.
 FONT_UI = '"Atkinson Hyperlegible Next", "Atkinson Hyperlegible", "Ubuntu", "Segoe UI", sans-serif'
 FONT_MONO = ('"Atkinson Hyperlegible Mono", "Ubuntu Mono", "JetBrains Mono", "Cascadia Code", '
-             'Consolas, monospace')
+             "Consolas, monospace")
 
 #: Graph boxes, (fill, border, text) per item kind and state: nodes black like
 #: the hardware, topics and frames white like the shell.

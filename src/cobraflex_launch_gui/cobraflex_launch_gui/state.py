@@ -1,4 +1,4 @@
-"""Per-user state that outlives the window: starred launches and presets.
+"""Per-user state that outlives the window: starred launches, presets, docking.
 
 Stored as JSON in <config dir>/state.json, keyed by "<package>/<name>". The
 file is written on every change and replaced atomically, so that a crash
@@ -22,10 +22,16 @@ class UserState:
         self.path = path or user_config_dir() / "state.json"
         self._starred: Dict[str, bool] = {}
         self._presets: Dict[str, List[dict]] = {}
+        #: Dock the windows that the launches open (Views tab), and the
+        #: choice per kind of window ("RViz", "Joint State Publisher").
+        self._auto_dock = True
+        self._dock: Dict[str, bool] = {}
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
             self._starred = {str(k): bool(v) for k, v in data.get("starred", {}).items()}
             self._presets = {str(k): list(v) for k, v in data.get("presets", {}).items()}
+            self._auto_dock = bool(data.get("auto_dock", True))
+            self._dock = {str(k): bool(v) for k, v in data.get("dock", {}).items()}
         except FileNotFoundError:
             pass
         except (OSError, ValueError, AttributeError) as exc:
@@ -53,8 +59,28 @@ class UserState:
             self._presets.pop(key, None)
         self._save()
 
+    @property
+    def auto_dock(self) -> bool:
+        """Return whether the windows of launches are docked in the Views tab."""
+        return self._auto_dock
+
+    def set_auto_dock(self, value: bool) -> None:
+        """Record whether to dock the windows of launches."""
+        self._auto_dock = bool(value)
+        self._save()
+
+    def dock_choice(self, kind: str) -> Optional[bool]:
+        """Return whether windows of a kind are docked, or None if never chosen."""
+        return self._dock.get(kind)
+
+    def set_dock_choice(self, kind: str, docked: bool) -> None:
+        """Record the dock tick of a kind of window."""
+        self._dock[kind] = bool(docked)
+        self._save()
+
     def _save(self) -> None:
-        data = {"starred": self._starred, "presets": self._presets}
+        data = {"starred": self._starred, "presets": self._presets,
+                "auto_dock": self._auto_dock, "dock": self._dock}
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             tmp = self.path.with_suffix(".tmp")

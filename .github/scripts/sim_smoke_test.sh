@@ -282,6 +282,14 @@ check "ament_pep257 src/cobraflex_detection" ament_pep257 "$WS/src/cobraflex_det
 check "colcon test --packages-select cobraflex_detection" bash -c \
   "cd $WS && colcon test --packages-select cobraflex_detection && colcon test-result --verbose"
 
+# ---- Launch manager: unit tests and linters, then a start in mock mode -------------
+# The linters of this package read its style from src/cobraflex_launch_gui/setup.cfg
+# (double quotes), hence colcon test and not ament_flake8 with the ament defaults.
+check "colcon test --packages-select cobraflex_launch_gui" bash -c \
+  "cd $WS && colcon test --packages-select cobraflex_launch_gui && colcon test-result --verbose"
+check "launch manager runs 8 s in mock mode" bash -c \
+  "QT_QPA_PLATFORM=offscreen timeout 8 ros2 run cobraflex_launch_gui launch_gui --mock; test \$? -eq 124"
+
 echo
 if [ "$FAILED" -ne 0 ]; then echo "Smoke test: FAILED"; else echo "Smoke test: all checks passed"; fi
 exit "$FAILED"

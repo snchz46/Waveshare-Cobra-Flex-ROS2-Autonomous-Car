@@ -11,7 +11,7 @@ package_name = "cobraflex_launch_gui"
 
 setup(
     name=package_name,
-    version="0.3.0",
+    version="1.0.0",
     packages=find_packages(exclude=["test"]),
     # The style sheets and the optional fonts are read from next to the
     # modules, so that the same path resolves in the source tree (mock mode

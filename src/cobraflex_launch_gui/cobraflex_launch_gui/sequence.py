@@ -6,6 +6,9 @@ they are gone (SIGKILL after KILL_GRACE_MS), a started requirement until it
 is ready, that is running for SEQUENCE_MIN_READY_S with a publisher on each
 of its ready_topics. Any step that fails or times out ends the sequence and
 leaves what already runs untouched.
+
+MotionHold, the timed part of Stop motion, lives here for the same reason:
+both are timer-driven and tested without the window.
 """
 
 from dataclasses import dataclass, field
@@ -22,6 +25,9 @@ from cobraflex_launch_gui.constants import (
     SEQUENCE_POLL_MS,
     SEQUENCE_STEP_TIMEOUT_S,
     SIGKILL_TIMEOUT_MS,
+    STOP_MOTION_MAX_MS,
+    STOP_MOTION_MIN_MS,
+    STOP_MOTION_PERIOD_MS,
 )
 from cobraflex_launch_gui.model import Launch
 from cobraflex_launch_gui.processes import still_alive, terminate
@@ -173,3 +179,53 @@ class RunSequence(QObject):
         self.active = False
         self._timer.stop()
         self.finished.emit(ok, msg)
+
+
+class MotionHold(QObject):
+    """Publish zero velocities on /cmd_vel while the stopped movers exit.
+
+    Every STOP_MOTION_PERIOD_MS for at least STOP_MOTION_MIN_MS, then until
+    none of the launches is running or stopping, and at most
+    STOP_MOTION_MAX_MS. finished(publishers) lists the nodes that still
+    publish on /cmd_vel at the end; failed(msg) reports a publish error.
+    """
+
+    finished = pyqtSignal(list)
+    failed = pyqtSignal(str)
+
+    def __init__(self, ros, movers: List[Launch], parent=None):
+        """Prepare the hold; begin() sends the first zero command."""
+        super().__init__(parent)
+        self._ros = ros
+        self._movers = list(movers)
+        self._started = 0.0
+        self._timer = QTimer(self)
+        self._timer.timeout.connect(self._tick)
+        self.active = False
+
+    def begin(self) -> None:
+        """Send the first zero command and start the timer."""
+        self.active = True
+        self._started = time.monotonic()
+        self._timer.start(STOP_MOTION_PERIOD_MS)
+        self._tick()
+
+    def cancel(self) -> None:
+        """Stop publishing without emitting a signal."""
+        self.active = False
+        self._timer.stop()
+
+    def _tick(self) -> None:
+        if not self.active:
+            return
+        try:
+            self._ros.publish_stop()
+        except Exception as exc:  # rclpy raises several types once shut down
+            self.cancel()
+            self.failed.emit(str(exc))
+            return
+        elapsed = (time.monotonic() - self._started) * 1000.0
+        moving = any(la.state in ("running", "stopping") for la in self._movers)
+        if elapsed >= STOP_MOTION_MAX_MS or (elapsed >= STOP_MOTION_MIN_MS and not moving):
+            self.cancel()
+            self.finished.emit(list(self._ros.publishers_of("/cmd_vel")))

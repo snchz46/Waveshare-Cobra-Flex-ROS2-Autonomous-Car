@@ -4,8 +4,9 @@ Qt window to launch and observe the stack: it lists the launch files of all
 active workspaces, edits their arguments, starts and stops them with a log
 panel per launch, and draws the ROS graph (nodes and topics) and the TF tree
 live. It also starts the layers of the robot in order, records topics with
-`ros2 bag` and lists the ROS 2 and Gazebo processes still alive, including
-those that earlier runs left behind.
+`ros2 bag`, lists the ROS 2 and Gazebo processes still alive, including
+those that earlier runs left behind, and holds the RViz, Gazebo and rqt
+windows of its launches as tabs.
 
 ```bash
 ros2 run cobraflex_launch_gui launch_gui
@@ -31,6 +32,7 @@ ros2 run cobraflex_launch_gui launch_gui
 | **ROS Graph** | Nodes and topics of the live graph. A click on an element highlights its connections and shows the publishers, subscribers, types and the corresponding `ros2 node info`, `ros2 topic echo` and `ros2 topic hz` commands. The −, + and **Fit** buttons in the corner of the drawing set the zoom, as do the wheel and a double click |
 | **TF Tree** | Frames received on `/tf` and `/tf_static`, with the rate of each transform and a diagnosis at the bottom |
 | **System** | Topic recorder and live instances (see [System tab](#system-tab)) |
+| **Views** | The windows of the launches (RViz, Gazebo, debug windows), docked as tabs or left on the desktop with a tick (see [Views tab](#views-tab)) |
 
 On its right, the header shows the warnings (orphaned processes, mock mode),
 the voltage of the motor battery, the number of running launches and
@@ -98,7 +100,7 @@ Per-user data, in `~/.config/cobraflex_launch_gui/`:
 
 | File | Content |
 | --- | --- |
-| `state.json` | Favourites and presets saved with **+ Save current** (right click to delete) |
+| `state.json` | Favourites, presets saved with **+ Save current** (right click to delete) and the dock choices of the Views tab |
 | `launches.yaml` | Same format as `config/launches.yaml`; its entries take precedence |
 
 ## Run in order
@@ -145,6 +147,12 @@ that leave the group (`gz sim` calls `setsid()`) are found in `/proc` and
 receive the signal separately. If anything is still alive after 8 s, the window
 sends SIGTERM, and SIGKILL 3 s later. `ros2 launch` escalates earlier on its
 own (SIGTERM after 5 s); the deadline of the window is only a fallback.
+
+A launch can also end without **Stop**: closing the Gazebo window ends
+`gazebo.launch.py`. `ros2 launch` then signals only its direct children, and
+the `gz sim` server behind its `sh` and `ruby` wrappers keeps running. The
+processes still in the group 3 s after `ros2 launch` has exited therefore
+receive SIGTERM, and SIGKILL 3 s later.
 
 Closing the window with launches running asks for confirmation and stops all of
 them. Ctrl-C in the terminal that started the window has the same effect:
@@ -212,6 +220,41 @@ while another tab is open (every 2 s while the System tab is visible), and
 shows an amber `N orphan(s)` badge in the header, with `Gazebo` when one of
 them is a Gazebo process. A click on the badge opens the System tab.
 
+## Views tab
+
+Ten launch files of the repository open RViz, the Gazebo launches also open
+the Gazebo window, and nodes such as `joint_state_publisher_gui` or the lane
+keeper open windows of their own. On X11 these windows can sit in tabs of
+the Views tab instead of beside the launch manager: their programs keep
+drawing them and receiving their input, the tab only gives them a place.
+
+The bar of the tab lists the windows of the launches, each with a tick:
+
+| Element | Effect |
+| --- | --- |
+| Tick on | The window sits in a tab; its name shows it, for example `RViz · cobraflex_mapping` |
+| Tick off | The window stays on the desktop, framed by the window manager |
+| Choice per kind | A tick also applies to the next windows of the same kind: RViz and Gazebo by application, other windows by title (`Joint State Publisher`, `Lane Overlay`). Kept in `state.json` |
+| **Dock new windows** | Default for the kinds without a choice of their own |
+
+RViz, Gazebo and rqt started from a terminal are listed with the tick off
+and can be docked as well. When a window is docked, the launch manager
+switches to the Views tab. Only main windows are docked; dialogs, such as
+the question of RViz about saving its configuration, stay on the desktop.
+A tab closes when its program exits, for example when its launch stops.
+Closing the launch manager returns the windows started from a terminal to
+the desktop.
+
+Docking first takes a window from the window manager (an ICCCM withdrawal)
+and reparents it once the window manager has released it; a new window
+shows on the desktop for up to half a second before it is docked. Without
+that step the window manager takes the reparenting for a withdrawal and
+puts the window back on the desktop. The windows are found with `xprop`
+and `xwininfo` (package `x11-utils`, installed with the Ubuntu desktop):
+the PID of each window shows which launch opened it. A Wayland session
+cannot dock windows; the tab then says so and the windows open separately.
+On Ubuntu, the X11 session is chosen at the login screen ("Ubuntu on Xorg").
+
 ## Shortcuts
 
 | Key | Action |
@@ -219,7 +262,7 @@ them is a Gazebo process. A click on the badge opens the System tab.
 | `Ctrl+K` | Command palette: start or stop a launch by name (also the **Search** button) |
 | `/` | Search the list of launches |
 | `Ctrl+R` / `Ctrl+E` | Start / stop the selected launch |
-| `Ctrl+1` .. `Ctrl+4` | Switch tab |
+| `Ctrl+1` .. `Ctrl+5` | Switch tab |
 | `F11` | Full screen |
 
 ## Appearance
@@ -314,6 +357,11 @@ with its Qt 5 plugin installed is enough.
 - **Live instances.** Only processes of the current user are listed, and only
   those recognised as ROS 2 or Gazebo by their command line. A process started
   by another user or with `sudo` does not appear.
+- **Docked windows.** X11 has no click-to-focus inside a docked window: it
+  receives the keyboard when its tab is shown, and selecting its name again
+  gives it back after typing in the launch manager. If the launch manager
+  crashes, X11 destroys the docked windows with it; an RViz started from a
+  terminal then exits.
 - **Platform.** Real runs require Linux (`setsid`, `/proc`). The `--mock` mode
   works on any system.
 - **Layout.** The graph is laid out with Graphviz (`dot`). Without Graphviz, a

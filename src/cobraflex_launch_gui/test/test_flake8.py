@@ -24,7 +24,9 @@ import pytest
 def test_flake8():
     package_root = Path(__file__).resolve().parents[1]
     os.chdir(package_root)
-    rc, errors = main_with_errors(argv=[])
+    # setup.cfg holds the style of the package (double quotes, docstring
+    # summary on the first line); it replaces the ament defaults.
+    rc, errors = main_with_errors(argv=["--config", str(package_root / "setup.cfg")])
     assert rc == 0, \
-        'Found %d code style errors / warnings:\n' % len(errors) + \
-        '\n'.join(errors)
+        "Found %d code style errors / warnings:\n" % len(errors) + \
+        "\n".join(errors)

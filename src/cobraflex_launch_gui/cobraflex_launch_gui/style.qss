@@ -455,6 +455,12 @@ QPushButton#zoomBtn:hover { border-color: ${c_tyre}; }
 /* Touch launches page (touch_page.py): list beside the detail of the selected launch */
 QFrame#listPane { background: ${c_lid}; border-right: 1px solid ${c_line}; }
 QFrame#filterSegWrap { background: ${c_lid}; border-bottom: 1px solid ${c_line}; }
+/* Views tab: one chip per window, its dock tick and its name. */
+QFrame#dockChip { background: ${c_shell}; border: 1px solid ${c_line_strong}; border-radius: 6px; }
+QFrame#dockChip QPushButton#filterSeg {
+    border: none; border-left: 1px solid ${c_line}; border-radius: 0; padding: 0 10px;
+}
+QFrame#dockChip QPushButton#filterSeg:disabled { background: transparent; color: ${c_muted}; }
 QPushButton#filterSeg {
     background: ${c_well}; color: ${c_chassis}; border: 1px solid ${c_line_strong};
     padding: 0 4px; min-height: ${ctl_s}; font-size: ${fs_meta}; font-weight: 700;

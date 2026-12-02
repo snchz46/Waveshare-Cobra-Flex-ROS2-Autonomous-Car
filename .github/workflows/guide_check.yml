@@ -13,10 +13,10 @@
 #
 # All variants then run .github/scripts/sim_smoke_test.sh: xacro and SDF
 # validation, gazebo.launch.py topics and TF, SLAM and map saving, Nav2, driving
-# by /cmd_vel, LiDAR avoidance, lane keeping, teleoperation GUI, lab session code
-# and colcon test. The robot part of docs/1_INSTALLATION.md (JetPack, ZED SDK)
-# and the physical-robot procedures (docs/3_ROBOT_OPERATION.md) require the
-# hardware and are not covered.
+# by /cmd_vel, LiDAR avoidance, lane keeping, teleoperation GUI, launch
+# manager, lab session code and colcon test. The robot part of
+# docs/1_INSTALLATION.md (JetPack, ZED SDK) and the physical-robot procedures
+# (docs/3_ROBOT_OPERATION.md) require the hardware and are not covered.
 #
 # Manual trigger only: Actions tab > Guide check > Run workflow.
 name: Guide check

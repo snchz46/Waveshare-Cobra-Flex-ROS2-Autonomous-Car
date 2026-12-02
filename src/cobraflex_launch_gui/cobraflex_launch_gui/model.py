@@ -152,7 +152,7 @@ class Launch:
 
     @property
     def uid(self) -> str:
-        """Unique identifier, "<package>/<file name>"."""
+        """Return the unique identifier, "<package>/<file name>"."""
         return f"{self.pkg}/{self.file_path.name}"
 
     def owns_node(self, fqn: str) -> bool:
