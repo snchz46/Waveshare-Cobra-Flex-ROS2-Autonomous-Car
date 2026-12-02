@@ -161,11 +161,11 @@ class RosBackend(Backend):
         self._pending_strays: Set[int] = set()
 
     def run(self, launch: Launch) -> None:
-        """Start `ros2 launch <pkg> <file> key:=value ...`."""
+        """Start `ros2 launch <pkg> <file> key:=value ...`, or the command of a recording."""
         if launch.uid in self._running:
             return
-        argv = ["ros2", "launch", launch.pkg, launch.file_path.name,
-                *args_to_overrides(launch.args)]
+        argv = list(launch.argv) if launch.argv is not None else [
+            "ros2", "launch", launch.pkg, launch.file_path.name, *args_to_overrides(launch.args)]
         proc = QProcess()
         env = QProcessEnvironment.systemEnvironment()
         # Through a pipe, Python nodes buffer print() until exit and rcutils

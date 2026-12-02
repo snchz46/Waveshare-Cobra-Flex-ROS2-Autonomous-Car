@@ -30,7 +30,8 @@ from PyQt5.QtWidgets import (
 
 from cobraflex_launch_gui.constants import FILTER_CHIPS, FILTER_CHIPS_SHORT, HOLD_TO_RUN_MS
 from cobraflex_launch_gui.density import margins, px, size
-from cobraflex_launch_gui.model import build_command, Launch
+from cobraflex_launch_gui.meta import credit_lines
+from cobraflex_launch_gui.model import build_command, Launch, list_sections
 from cobraflex_launch_gui.theme import PALETTE
 from cobraflex_launch_gui.widgets import (
     enable_kinetic_scroll,
@@ -249,12 +250,18 @@ class LaunchList(QFrame):
             self._add_header("PINNED", len(pinned), "star_filled")
             for la in pinned:
                 self._add_row(la)
-        for pkg in sorted({la.pkg for la in rest}):
-            group = [la for la in rest if la.pkg == pkg]
-            self._add_header(pkg.upper(), len(group))
+        for title, group in list_sections(rest):
+            self._add_header(title, len(group))
             for la in group:
                 self._add_row(la)
         self._body.addStretch()
+        # The credit closes the list: on 600 px a footer bar would cost height.
+        credit = QLabel("\n".join(credit_lines()))
+        credit.setObjectName("footerText")
+        credit.setAlignment(Qt.AlignCenter)
+        credit.setWordWrap(True)
+        credit.setContentsMargins(*margins(14, 18, 12, 0))
+        self._body.addWidget(credit)
 
     def _add_header(self, label: str, count: int, icon_name: str = "") -> None:
         holder = QWidget()
@@ -566,7 +573,8 @@ class LaunchDetail(QFrame):
         self.name.set_full_text(launch.name)
         fmt = f" · {launch.file_format}" if launch.file_format != "py" else ""
         tags = ", ".join("Robot" if t == "Hardware" else t for t in launch.tags)
-        self.meta.set_full_text(f"{launch.pkg}{fmt} · {tags}")
+        layer = f" · layer {launch.layer}" if launch.layer else ""
+        self.meta.set_full_text(f"{launch.pkg}{fmt} · {tags}{layer}")
         self._refresh_command()
         self.refresh()
 

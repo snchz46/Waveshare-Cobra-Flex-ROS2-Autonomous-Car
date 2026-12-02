@@ -52,6 +52,11 @@ GRAPH_ALWAYS_HIDDEN_TOPICS = frozenset({"/rosout", "/parameter_events"})
 #: Both would collapse the drawing into two hubs; the TF tab covers /tf.
 GRAPH_INFRASTRUCTURE_TOPICS = frozenset({"/clock", "/tf", "/tf_static"})
 
+#: Credit of the footer (desktop) and of the end of the launch list (touch).
+APP_AUTHOR = "Ing. Samuel Sanchez"
+APP_AFFILIATION = "Hochschule Esslingen"
+APP_LICENSE = "MIT License"
+
 #: Filter chips (tag, label), in display order. "Other" collects launches
 #: without a tag, so that no discovered launch file is ever unreachable.
 FILTER_CHIPS = (
@@ -67,8 +72,51 @@ UNTAGGED = "Other"
 #: Chip labels of the touch density, whose filter bar has less room.
 FILTER_CHIPS_SHORT = {"Sim": "Sim", "RL": "RL"}
 
+#: Layers of the physical robot (layer in launches.yaml), started in this
+#: order: 1 brings up the platform (model and serial driver), 2 the sensors,
+#: 3 one application on top. A launch with a layer is listed under it
+#: instead of under its package.
+LAYERS = {1: "Bringup", 2: "Sensors", 3: "Application"}
+
 #: Press duration that starts a launch flagged moves_robot on the touch page.
 HOLD_TO_RUN_MS = 1000
+
+#: Battery of the motors, published in volts by the serial driver (layer 1).
+#: A 3S Li-ion pack: 12.6 V when full, recharged at about 10.5 V (3.5 V per
+#: cell, docs/3_ROBOT_OPERATION.md). A reading older than BATTERY_STALE_S
+#: hides the indicator: the robot or its driver is gone.
+BATTERY_TOPIC = "/cobraflex/battery"
+BATTERY_FULL_V = 12.6
+BATTERY_LOW_V = 10.5
+BATTERY_STALE_S = 5.0
+BATTERY_REFRESH_MS = 1000
+
+#: Stop motion: zero velocities on /cmd_vel at this period, for at least
+#: STOP_MOTION_MIN_MS and until the stopped launches have exited (at most
+#: STOP_MOTION_MAX_MS). The driver also stops on its own 0.5 s after the last
+#: /cmd_vel (cmd_timeout).
+STOP_MOTION_PERIOD_MS = 100
+STOP_MOTION_MIN_MS = 1500
+STOP_MOTION_MAX_MS = 10000
+
+#: Run in order: how often a sequence checks its step, how long a launch
+#: must run before it counts as ready without ready_topics, and how long a
+#: step may take before the sequence gives up (the ZED wrapper takes several
+#: seconds to open the camera before it creates its publishers).
+SEQUENCE_POLL_MS = 500
+SEQUENCE_MIN_READY_S = 2.0
+SEQUENCE_STEP_TIMEOUT_S = 60.0
+
+#: Live processes: refresh of the System tab while visible, check for
+#: orphans in the background, and the time between SIGTERM and SIGKILL when
+#: an instance is killed (orphaned gz sim servers often ignore SIGTERM).
+PROCESS_REFRESH_MS = 2000
+ORPHAN_CHECK_MS = 5000
+KILL_GRACE_MS = 3000
+
+#: Recordings (ros2 bag record) are written below this directory.
+BAG_DIR_ENV = "COBRAFLEX_BAG_DIR"
+BAG_DIR_DEFAULT = "~/bags"
 
 #: Log levels offered by the log panel filter. Their colours, and those of
 #: the graph, are in theme.py.

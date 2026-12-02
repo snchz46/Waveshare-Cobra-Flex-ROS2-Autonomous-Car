@@ -53,7 +53,7 @@ def generate_launch_description():
     spawn_yaw = LaunchConfiguration("spawn_yaw")
     depth_cloud = LaunchConfiguration("depth_cloud")
 
-    world_path = os.path.join(package_share, "worlds", "lane_following_oval_complex.world")
+    world_path = os.path.join(package_share, "worlds", "maze.world")
     urdf_path = os.path.join(package_share, "urdf", "my_robot_gazebo_mesh.urdf")
     bridge_params = os.path.join(package_share, "config", "gz_bridge.yaml")
     rviz_config = os.path.join(package_share, "rviz", "bot.rviz")
@@ -172,6 +172,14 @@ def generate_launch_description():
         condition=IfCondition(depth_cloud),
         launch_arguments={"use_sim_time": use_sim_time}.items(),
     )
+    
+    depth_cloud_node = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            os.path.join(package_share, "launch", "zed_depth_cloud.launch.py")
+        ),
+        condition=IfCondition(depth_cloud),
+        launch_arguments={"use_sim_time": use_sim_time}.items(),
+    )
 
     rviz_node = GroupAction(
         condition=IfCondition(rviz),
@@ -227,7 +235,7 @@ def generate_launch_description():
             ),
             DeclareLaunchArgument(
                 "spawn_y",
-                default_value="-1.625",
+                default_value="0.0",
                 description="Robot spawn Y position in Gazebo.",
             ),
             DeclareLaunchArgument(
@@ -250,7 +258,7 @@ def generate_launch_description():
             ),
             DeclareLaunchArgument(
                 "depth_cloud",
-                default_value="false",
+                default_value="true",
                 description="Reproject the ZED depth image into "
                             "/camera/left/points. Off by default here: it "
                             "costs real time factor the lane keeping and RL "

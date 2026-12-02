@@ -8,7 +8,9 @@ from pathlib import Path
 import re
 import shlex
 import time
-from typing import List, Optional, Set
+from typing import List, Optional, Set, Tuple
+
+from cobraflex_launch_gui.constants import LAYERS
 
 _ANSI_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 
@@ -110,6 +112,18 @@ class Launch:
     #: The launch drives the robot by itself (moves_robot in launches.yaml):
     #: the touch page starts it only after a press held for HOLD_TO_RUN_MS.
     moves_robot: bool = False
+    #: Layer of the physical robot (a key of LAYERS), None for the others.
+    layer: Optional[int] = None
+    #: Launches that must run first, each entry a list of alternative keys.
+    requires: List[List[str]] = field(default_factory=list)
+    #: Keys of launches that cannot run at the same time as this one.
+    conflicts: List[str] = field(default_factory=list)
+    #: Topics whose publishers mark the launch as ready for its dependants.
+    ready_topics: List[str] = field(default_factory=list)
+    #: The launch starts a Gazebo server (detected from the file, or metadata).
+    starts_gazebo: bool = False
+    #: Command run instead of ros2 launch (recordings); None for launch files.
+    argv: Optional[List[str]] = None
     #: Each argument: {key, default, value, kind, options?, help?, required?,
     #: hint?, step?}. kind is one of bool, enum, number, string. An empty value
     #: means that the argument is not passed and the launch file applies its
@@ -152,6 +166,36 @@ class Launch:
         return fqn in self.node_hints or fqn.rsplit("/", 1)[-1] in self.process_hints
 
 
+def parse_layer(value) -> Optional[int]:
+    """Return the robot layer of a metadata value, None when it is not one of LAYERS."""
+    if isinstance(value, bool):
+        return None
+    try:
+        layer = int(value)
+    except (TypeError, ValueError):
+        return None
+    return layer if layer in LAYERS else None
+
+
+def layer_title(layer: int) -> str:
+    """Return the section title of a robot layer, e.g. "LAYER 1 · BRINGUP"."""
+    return f"LAYER {layer} · {LAYERS[layer].upper()}"
+
+
+def list_sections(launches: List[Launch]) -> List[Tuple[str, List[Launch]]]:
+    """Group launches into the sections of the list, keeping their order inside each.
+
+    The robot layers come first, in start order, so that bring-up, sensors
+    and application read from top to bottom; the other launches follow
+    under their package.
+    """
+    sections = [(layer_title(n), [la for la in launches if la.layer == n]) for n in sorted(LAYERS)]
+    rest = [la for la in launches if la.layer not in LAYERS]
+    sections += [(pkg.upper(), [la for la in rest if la.pkg == pkg])
+                 for pkg in sorted({la.pkg for la in rest})]
+    return [(title, group) for title, group in sections if group]
+
+
 def strip_process_index(name: str) -> str:
     """Return a launch process name without its "-N" suffix."""
     return _PROCESS_INDEX_RE.sub("", name)
@@ -185,6 +229,8 @@ def missing_required(args: List[dict]) -> List[str]:
 
 def build_command(launch: Launch) -> str:
     """Compose the ros2 launch command line equivalent to a run."""
+    if launch.argv is not None:
+        return " ".join(shlex.quote(a) for a in launch.argv)
     parts = ["ros2", "launch", launch.pkg, launch.file_path.name]
     parts.extend(shlex.quote(o) for o in args_to_overrides(launch.args))
     return " ".join(parts)

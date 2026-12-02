@@ -1,9 +1,10 @@
-"""ROS side of the window: graph introspection and a TF listener.
+"""ROS side of the window: graph introspection, TF, battery and a stop publisher.
 
 One hidden node spins in a daemon thread; the widgets read snapshots from the
 Qt thread. Graph queries read the rmw graph cache of this process, which DDS
 discovery keeps current, so no ros2 CLI process is started. The TF
-subscriptions are created only when the TF tab is first opened.
+subscriptions are created only when the TF tab is first opened; the battery
+subscription at once, and the /cmd_vel publisher on the first stop request.
 
 MockRosInterface offers the same methods with a fixed graph and TF tree of
 the simulated robot, for development without ROS.
@@ -15,7 +16,7 @@ import threading
 import time
 from typing import Deque, Dict, List, Optional, Set, Tuple
 
-from cobraflex_launch_gui.constants import TF_STALE_S, TF_WINDOW_S
+from cobraflex_launch_gui.constants import BATTERY_TOPIC, TF_STALE_S, TF_WINDOW_S
 
 #: Name of the window's own node. The leading underscore marks it hidden, as
 #: for the ros2cli daemon, and the graph view skips hidden nodes.
@@ -182,6 +183,16 @@ class RosInterface:
         self._stop = threading.Event()
         self._tf = TfStore()
         self._tf_started = False
+        #: Last battery reading: (volts, time.monotonic() of its arrival).
+        self._battery: Optional[Tuple[float, float]] = None
+        self._cmd_pub = None
+        self._twist_type = None
+        try:
+            from std_msgs.msg import Float32
+
+            self._node.create_subscription(Float32, BATTERY_TOPIC, self._on_battery, 10)
+        except ImportError:
+            pass
         self._thread = threading.Thread(target=self._spin, daemon=True)
         self._thread.start()
 
@@ -232,6 +243,46 @@ class RosInterface:
     def tf_snapshot(self) -> List[TfEdge]:
         """Return the transforms received so far."""
         return self._tf.snapshot()
+
+    def _on_battery(self, msg) -> None:
+        self._battery = (float(msg.data), time.monotonic())
+
+    def battery(self) -> Optional[Tuple[float, float]]:
+        """Return (volts, seconds since the reading), or None before the first one."""
+        if self._battery is None:
+            return None
+        volts, t = self._battery
+        return volts, time.monotonic() - t
+
+    def has_publishers(self, topics: List[str]) -> bool:
+        """Return whether every topic has at least one publisher in the graph."""
+        try:
+            return all(self._node.count_publishers(t) > 0 for t in topics)
+        except Exception:
+            return False
+
+    def publishers_of(self, topic: str) -> List[str]:
+        """Return the visible nodes that publish a topic (this window excluded)."""
+        try:
+            infos = self._node.get_publishers_info_by_topic(topic)
+        except Exception:
+            return []
+        names = []
+        for info in infos:
+            ns = info.node_namespace.rstrip("/")
+            fqn = f"{ns}/{info.node_name}"
+            if not is_hidden(fqn) and fqn not in names:
+                names.append(fqn)
+        return names
+
+    def publish_stop(self) -> None:
+        """Publish one zero velocity on /cmd_vel (geometry_msgs/Twist, as the driver)."""
+        if self._cmd_pub is None:
+            from geometry_msgs.msg import Twist
+
+            self._twist_type = Twist
+            self._cmd_pub = self._node.create_publisher(Twist, "/cmd_vel", 10)
+        self._cmd_pub.publish(self._twist_type())
 
     def clear_tf(self) -> None:
         """Forget the transforms received so far."""
@@ -312,6 +363,21 @@ class MockRosInterface:
     def tf_snapshot(self) -> List[TfEdge]:
         """Return the fixed TF tree, as if every transform were current."""
         return [TfEdge(p, c, s, r, 0.0 if s else 1.0 / r) for p, c, s, r in self._TF]
+
+    def battery(self) -> Optional[Tuple[float, float]]:
+        """Return a fixed, current battery reading."""
+        return 11.62, 0.2
+
+    def has_publishers(self, topics: List[str]) -> bool:
+        """Report every topic as published."""
+        return True
+
+    def publishers_of(self, topic: str) -> List[str]:
+        """Return no publisher: the mock stop leaves nothing running."""
+        return []
+
+    def publish_stop(self) -> None:
+        """Do nothing."""
 
     def clear_tf(self) -> None:
         """Do nothing; the mock tree is fixed."""

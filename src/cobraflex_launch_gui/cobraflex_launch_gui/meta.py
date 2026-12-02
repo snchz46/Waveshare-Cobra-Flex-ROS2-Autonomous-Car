@@ -10,7 +10,9 @@ argument that the file does not declare.
 import os
 from pathlib import Path
 import sys
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
+
+from cobraflex_launch_gui.constants import APP_AFFILIATION, APP_AUTHOR, APP_LICENSE
 
 PACKAGE_NAME = "cobraflex_launch_gui"
 
@@ -69,10 +71,27 @@ class LaunchMeta:
         data = data or {}
         self._packages: Dict[str, dict] = data.get("packages") or {}
         self._launches: Dict[str, dict] = data.get("launches") or {}
+        self._recordings = data.get("recordings") or []
 
     def for_launch(self, pkg: str, name: str) -> dict:
         """Return the metadata of one launch file, package defaults included."""
         return _merge(self._packages.get(pkg) or {}, self._launches.get(f"{pkg}/{name}") or {})
+
+    def recording_presets(self) -> List[dict]:
+        """Return the topic sets of the recorder: {name, topics, all}.
+
+        An entry needs a name and either a list of topics or all: true.
+        """
+        out = []
+        for r in self._recordings if isinstance(self._recordings, list) else []:
+            if not isinstance(r, dict) or not r.get("name"):
+                continue
+            topics = [str(t) for t in r.get("topics") or [] if str(t).startswith("/")]
+            every = bool(r.get("all", False))
+            if topics or every:
+                out.append({"name": str(r["name"]), "topics": [] if every else topics,
+                            "all": every, "help": str(r.get("help", ""))})
+        return out
 
     @staticmethod
     def refine_args(declared: List[dict], refinements: Optional[dict]) -> List[dict]:
@@ -95,6 +114,35 @@ class LaunchMeta:
                 pass
             out.append(b)
         return out
+
+
+def app_version() -> str:
+    """Return the version of this package, or "" when it cannot be determined.
+
+    The installed distribution carries it; in the source tree (mock mode
+    without colcon) it is read from package.xml.
+    """
+    try:
+        from importlib.metadata import version
+
+        return version(PACKAGE_NAME)
+    except Exception:
+        # Not installed: fall back to the source tree.
+        pass
+    try:
+        import xml.etree.ElementTree as ET
+
+        root = ET.parse(Path(__file__).resolve().parents[1] / "package.xml").getroot()
+        return (root.findtext("version") or "").strip()
+    except Exception:
+        return ""
+
+
+def credit_lines() -> Tuple[str, str, str]:
+    """Return the lines of the credit: author, affiliation, and version with licence."""
+    v = app_version()
+    build = f"Launch Manager {v}" if v else "Launch Manager"
+    return f"Developed by {APP_AUTHOR}", APP_AFFILIATION, f"{build} · {APP_LICENSE}"
 
 
 def load_meta() -> LaunchMeta:

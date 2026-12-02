@@ -22,9 +22,11 @@ from cobraflex_launch_gui.model import (
     build_command,
     instantiate_args,
     Launch,
+    list_sections,
     LogEntry,
     logger_node_candidates,
     missing_required,
+    parse_layer,
     step_value,
 )
 from cobraflex_launch_gui.ros_interface import analyse_tf, build_snapshot, TfEdge, TfStore
@@ -157,6 +159,27 @@ def test_step_value_follows_the_precision_of_the_default():
     assert step_value("abc", "1.5", 1) == "1.6"
     assert step_value("0.01", "0.00", -1) == "0.00"
     assert step_value("0.2", "0.2", 1, step=0.05) == "0.25"
+
+
+def test_robot_layers_group_before_packages():
+    """Launches with a layer are listed under it, in start order, before the packages."""
+    def la(pkg, name, layer=None):
+        return Launch(pkg=pkg, name=name, file_path=Path(f"/x/{name}.launch.py"), layer=layer)
+
+    launches = [la("cobraflex", "gazebo"), la("cobraflex", "mapping_robot", 3),
+                la("cobraflex", "sensors", 2), la("cobraflex", "bringup", 1),
+                la("cobraflex", "driver", 1), la("cobraflex_detection", "detect", 3),
+                la("cobraflex_rl", "train")]
+    sections = [(title, [x.name for x in group]) for title, group in list_sections(launches)]
+    assert sections == [
+        ("LAYER 1 · BRINGUP", ["bringup", "driver"]),
+        ("LAYER 2 · SENSORS", ["sensors"]),
+        ("LAYER 3 · APPLICATION", ["mapping_robot", "detect"]),
+        ("COBRAFLEX", ["gazebo"]),
+        ("COBRAFLEX_RL", ["train"]),
+    ]
+    assert [parse_layer(v) for v in (1, "2", 3.0, 0, 4, "x", None, True)] == \
+        [1, 2, 3, None, None, None, None, None]
 
 
 def test_overrides_and_command():

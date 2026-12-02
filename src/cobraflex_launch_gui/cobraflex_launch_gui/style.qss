@@ -15,6 +15,28 @@ QLabel#hdrTitle { font-size: ${fs_title}; font-weight: 700; color: ${c_tyre}; }
 QFrame#hdrRunning { background: ${c_shell}; border: 1px solid ${c_line}; border-radius: 12px; }
 QLabel#hdrRunningText { color: ${c_tyre}; font-size: ${fs_small}; font-weight: 600; }
 
+QFrame#batteryPill { background: ${c_shell}; border: 1px solid ${c_line}; border-radius: 12px; }
+QFrame#batteryPill[low="true"] { background: ${c_amber_bg}; border-color: ${c_amber}; }
+QLabel#batteryText { color: ${c_tyre}; font-size: ${fs_small}; font-weight: 600; }
+QLabel#batteryText[low="true"] { color: ${c_amber}; font-weight: 700; }
+
+/* Orphaned processes: amber like every warning, and a button to the System tab. */
+QPushButton#orphanBadge {
+    background: ${c_amber_bg}; color: ${c_amber};
+    border: 1px solid ${c_amber}; border-radius: 4px;
+    font-size: ${fs_tiny}; font-weight: 700;
+    padding: 2px 7px;
+}
+QPushButton#orphanBadge:hover { border-width: 2px; padding: 1px 6px; }
+
+/* Stop motion: the strongest red of the window, next to the running pill. */
+QPushButton#btnStopMotion {
+    background: ${c_signal}; color: ${c_on_dark};
+    border: 1px solid ${c_signal}; border-radius: 13px;
+    padding: 5px 14px; font-size: ${fs_small}; font-weight: 700;
+}
+QPushButton#btnStopMotion:hover { background: ${c_signal_dark}; border-color: ${c_signal_dark}; }
+
 QLabel#modeBadge {
     background: ${c_amber_bg}; color: ${c_amber};
     border: 1px solid ${c_amber}; border-radius: 4px;
@@ -23,6 +45,11 @@ QLabel#modeBadge {
 }
 
 QFrame#tabBar { background: ${c_lid}; border-bottom: 1px solid ${c_line}; }
+QFrame#alertStrip { background: ${c_amber_bg}; border-bottom: 1px solid ${c_amber}; }
+
+/* Footer: credit and version, secondary text on the lid. */
+QFrame#footer { background: ${c_lid}; border-top: 1px solid ${c_line}; }
+QLabel#footerText { color: ${c_chassis}; font-size: ${fs_tiny}; }
 QPushButton#tab {
     background: transparent; color: ${c_chassis};
     border: none; border-bottom: 3px solid transparent;
@@ -239,6 +266,19 @@ QLabel#empty {
     border: 1px dashed ${c_line_strong}; border-radius: 8px;
     padding: 32px;
 }
+
+/* System tab: recorder and live instances. */
+QLabel#procTitle { color: ${c_tyre}; font-size: ${fs_body}; font-weight: 700; }
+QLabel#procMeta { color: ${c_chassis}; font-size: ${fs_small}; }
+QLabel#procLines { color: ${c_chassis}; font-family: ${font_mono}; font-size: ${fs_tiny}; }
+QLabel#originBadge {
+    border-radius: 4px; padding: 2px 7px;
+    font-size: ${fs_tiny}; font-weight: 700;
+    color: ${c_chassis}; background: ${c_well}; border: 1px solid ${c_line};
+}
+QLabel#originBadge[origin="orphan"] { color: ${c_amber}; background: ${c_amber_bg}; border-color: ${c_amber}; }
+QLabel#originBadge[origin="here"] { color: ${c_on_dark}; background: ${c_tyre}; border-color: ${c_tyre}; }
+QLabel#originBadge[origin="terminal"] { color: ${c_tyre}; background: ${c_shell}; border-color: ${c_line_strong}; }
 
 /* Logs: a black panel, like the terminal it replaces. */
 QFrame#logsPanel { background: ${c_lid}; border-top: 1px solid ${c_line}; }

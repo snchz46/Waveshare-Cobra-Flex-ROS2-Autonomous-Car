@@ -25,8 +25,9 @@ from typing import Iterable, List, Optional, Tuple
 import xml.etree.ElementTree as ET
 
 from cobraflex_launch_gui.constants import UNTAGGED
+from cobraflex_launch_gui.deps import parse_requires
 from cobraflex_launch_gui.meta import LaunchMeta
-from cobraflex_launch_gui.model import instantiate_args, Launch
+from cobraflex_launch_gui.model import instantiate_args, Launch, parse_layer
 from cobraflex_launch_gui.state import UserState
 
 #: (suffix, format). Both naming conventions are accepted by ros2 launch.
@@ -261,6 +262,51 @@ def parse_launch_args(path: Path, fmt: str) -> List[dict]:
     return parser(text)
 
 
+# --- Gazebo -----------------------------------------------------------------
+
+#: Launch files whose inclusion starts a Gazebo server: the one of ros_gz_sim
+#: and the two simulation launch files of the cobraflex package.
+_GAZEBO_FILES = ("gz_sim.launch.py", "gazebo.launch.py", "gazebo_mesh.launch.py")
+
+
+def _python_strings(text: str) -> List[str]:
+    """Return the string constants of a Python file, docstrings excluded."""
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return []
+    docstrings = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            body = node.body
+            if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant):
+                docstrings.add(id(body[0].value))
+    return [n.value for n in ast.walk(tree)
+            if isinstance(n, ast.Constant) and isinstance(n.value, str)
+            and id(n) not in docstrings]
+
+
+def detect_gazebo(path: Path, fmt: str) -> bool:
+    """Return whether a launch file includes a launch file that starts Gazebo.
+
+    Python files are read through their string constants, so that a
+    docstring that only mentions gazebo.launch.py does not count; XML and
+    YAML files through their include paths. An include through a launch file
+    that is not listed in _GAZEBO_FILES is not followed: starts_gazebo in
+    launches.yaml covers those.
+    """
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    if fmt == "py":
+        strings = _python_strings(text)
+    else:
+        strings = ["".join(m) for m in
+                   re.findall(r"file\s*[=:]\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s>]+))", text)]
+    return any(s.strip().endswith(_GAZEBO_FILES) for s in strings)
+
+
 # --- Descriptions -----------------------------------------------------------
 
 
@@ -318,6 +364,12 @@ def build_launches(files: List[LaunchFile], meta: LaunchMeta,
             tags=[str(t) for t in m.get("tags") or []] or [UNTAGGED],
             starred=bool(m.get("starred", False)),
             moves_robot=bool(m.get("moves_robot", False)),
+            layer=parse_layer(m.get("layer")),
+            requires=parse_requires(m.get("requires")),
+            conflicts=[str(k) for k in m.get("conflicts") or []],
+            ready_topics=[str(t) for t in m.get("ready_topics") or []],
+            starts_gazebo=bool(m["starts_gazebo"]) if "starts_gazebo" in m
+            else detect_gazebo(f.path, f.fmt),
         )
         declared = LaunchMeta.refine_args(parse_launch_args(f.path, f.fmt), m.get("args"))
         launch.args = instantiate_args(declared)

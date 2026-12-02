@@ -11,6 +11,20 @@
 #   starred      pinned at the top, until the user changes it
 #   moves_robot  the launch drives the robot by itself (it publishes /cmd_vel);
 #                the touch density starts it only after a 1 s press
+#   layer        layer of the physical robot, in start order: 1 bringup
+#                (model and serial driver), 2 sensors, 3 application. The
+#                list shows these launches under their layer instead of
+#                their package
+#   requires     launches that must run first; "a | b" accepts either. Run
+#                offers to start them in order, waiting for each to be ready
+#   ready_topics topics whose publishers mark the launch as ready for the
+#                next one of such a sequence (default: running for 2 s)
+#   conflicts    launches that cannot run at the same time (checked both
+#                ways). Two launches with moves_robot, or two that start
+#                Gazebo, conflict without a declaration
+#   starts_gazebo  override of the detection from the file (an include of
+#                gz_sim, gazebo or gazebo_mesh.launch.py); Run then checks
+#                for Gazebo processes left over from earlier runs
 #   args         refinements of declared arguments only: options (turns the
 #                editor into a drop-down list), help, and step (increment of
 #                the - and + buttons of a number on the touch screen; default:
@@ -18,7 +32,8 @@
 #                Arguments that the launch file does not declare are ignored.
 #   presets      named argument sets; undeclared keys are dropped
 #
-# "packages" sets defaults for every launch file of a package.
+# "packages" sets defaults for every launch file of a package. "recordings"
+# lists the topic sets of the recorder of the System tab (ros2 bag record).
 #
 # Per-user additions: ~/.config/cobraflex_launch_gui/launches.yaml, same
 # format, merged over this file.
@@ -26,6 +41,21 @@
 packages:
   cobraflex_lab:
     tags: [Lab]
+
+recordings:
+  - name: Robot sensors
+    help: "LiDAR, odometry, battery, commands and TF"
+    topics: [/scan, /odometry/filtered, /zed/zed_node/odom, /cobraflex/battery,
+             /cmd_vel, /joint_states, /tf, /tf_static]
+  - name: Lane camera
+    help: "Raw images of the lane camera, about 25 MB/s"
+    topics: [/camera/image_raw_lane, /cmd_vel, /tf, /tf_static]
+  - name: Navigation
+    help: "Map, plan, scans and commands of Nav2"
+    topics: [/scan, /map, /plan, /odometry/filtered, /cmd_vel, /tf, /tf_static]
+  - name: All topics
+    help: "Every topic, images included; fills the disk quickly"
+    all: true
 
 launches:
   # --- Simulation ---------------------------------------------------------
@@ -71,76 +101,96 @@ launches:
     description: "Point cloud from the simulated ZED Mini depth image; included by gazebo (depth_cloud:=true)"
 
   safety_cage/lane_following:
-    tags: [Sim]
+    tags: [RL]
     description: "PD baseline under the safety cage in Gazebo; requires the cage library of the thesis repository"
     args:
       cage_mode:
         options: [enforcement, monitoring]
 
   # --- Physical robot (run on the Jetson) ---------------------------------
+  # Layer 1: bringup of the platform.
   cobraflex/cobraflex_bringup:
     tags: [Hardware]
-    description: "Robot, layer 1: description and serial driver"
+    layer: 1
+    ready_topics: [/cobraflex/battery]
+    description: "Robot model and serial driver; started first, kept running"
     presets:
       - {name: on the robot, args: {use_rviz: "false"}}
       - {name: for Nav2, args: {use_rviz: "false", min_angular_in_place: "0.2"}}
 
-  cobraflex/cobraflex_sensors:
-    tags: [Hardware]
-    description: "Robot, layer 2: LiDAR, ZED Mini, lane camera and EKF"
-
-  cobraflex/cobraflex_automatic:
-    tags: [Hardware]
-    moves_robot: true
-    description: "Robot, layer 2 plus LiDAR obstacle avoidance; replaces cobraflex_sensors"
-
   cobraflex/cobraflex_driver:
     tags: [Hardware]
-    description: "Serial driver alone: /cmd_vel to JSON over USB serial"
+    layer: 1
+    conflicts: [cobraflex/cobraflex_bringup]
+    description: "Serial driver alone: /cmd_vel to JSON over USB serial; part of cobraflex_bringup"
 
   cobraflex/cobraflex_description:
     tags: [Hardware]
-    description: "Robot model of the Jetson (primitive URDF), joint states and optional RViz"
+    layer: 1
+    conflicts: [cobraflex/cobraflex_bringup]
+    description: "Robot model (primitive URDF), joint states and optional RViz; part of cobraflex_bringup"
+
+  # Layer 2: sensors.
+  cobraflex/cobraflex_sensors:
+    tags: [Hardware]
+    layer: 2
+    requires: [cobraflex/cobraflex_bringup]
+    # The ZED wrapper creates its publishers once the camera is open.
+    ready_topics: [/scan, /zed/zed_node/odom]
+    description: "LiDAR, ZED Mini, lane camera and EKF; requires layer 1"
+
+  # Layer 3: one application at a time.
+  cobraflex/cobraflex_automatic:
+    tags: [Hardware]
+    layer: 3
+    moves_robot: true
+    requires: [cobraflex/cobraflex_bringup]
+    conflicts: [cobraflex/cobraflex_sensors]
+    description: "LiDAR obstacle avoidance; includes layer 2, so it replaces cobraflex_sensors"
 
   cobraflex/cobraflex_lane_keeper:
     tags: [Hardware]
+    layer: 3
     moves_robot: true
-    description: "Lane keeper on the CSI camera of the robot, optional RViz"
+    requires: [cobraflex/cobraflex_bringup]
+    description: "Lane keeper on the CSI camera of the robot; with layer 2, use_lane_camera:=false"
 
   cobraflex/cobraflex_mapping:
     tags: [Hardware]
-    description: "SLAM Toolbox on the scans of the real LiDAR"
+    layer: 3
+    requires: [cobraflex/cobraflex_bringup, cobraflex/cobraflex_sensors | cobraflex/cobraflex_automatic]
+    description: "SLAM Toolbox on the scans of the real LiDAR; requires layer 2"
 
   # --- Reinforcement learning and evaluation ------------------------------
   cobraflex_rl/train_lane:
-    tags: [RL, Sim]
+    tags: [RL]
     description: "PPO training of the camera policy in headless Gazebo"
     presets:
       - {name: with Gazebo GUI, args: {gui: "true"}}
 
   cobraflex_rl/eval_lane:
-    tags: [RL, Sim]
+    tags: [RL]
     description: "Evaluation of a trained policy in Gazebo"
     args:
       mode:
         options: [enforcement, monitoring]
 
   cobraflex_rl/eval_cv_controller:
-    tags: [RL, Sim]
+    tags: [RL]
     description: "Scored run of the CV lane-keeping baseline in the evaluation harness"
     args:
       mode:
         options: [enforcement, monitoring]
 
   cobraflex_rl/eval_scenario_batch:
-    tags: [RL, Sim]
+    tags: [RL]
     description: "One run of the scenario-validation campaign; ends with the evaluation"
     args:
       mode:
         options: [enforcement, monitoring]
 
   cobraflex_rl/deploy_cobraflex:
-    tags: [RL, Hardware]
+    tags: [RL]
     moves_robot: true
     description: "Trained camera policy on the robot under the safety cage; requires checkpoint:="
     args:
@@ -151,7 +201,9 @@ launches:
 
   # --- Object detection ---------------------------------------------------
   cobraflex_detection/object_detection:
-    tags: [Hardware, Sim]
+    tags: [Hardware]
+    layer: 3
+    requires: [cobraflex/cobraflex_bringup, cobraflex/cobraflex_sensors | cobraflex/cobraflex_automatic]
     description: "Vehicle and traffic-sign detector on the ZED Mini images; publishes no /cmd_vel"
     args:
       platform:

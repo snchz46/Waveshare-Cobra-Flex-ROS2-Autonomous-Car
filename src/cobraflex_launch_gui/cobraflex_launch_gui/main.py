@@ -116,7 +116,8 @@ def main(args=None):
 
     files = _discover(options)
     state = UserState()
-    launches = build_launches(files, load_meta(), state)
+    meta = load_meta()
+    launches = build_launches(files, meta, state)
     workspaces = sorted({f.workspace for f in files if f.workspace})
 
     ros = None
@@ -137,7 +138,8 @@ def main(args=None):
             app.setStyleSheet(density.load_style(active))
         except OSError:
             pass
-        window = LaunchGui(backend, launches, ros, state, workspaces)
+        window = LaunchGui(backend, launches, ros, state, workspaces,
+                           recording_presets=meta.recording_presets())
         if options.fullscreen:
             window.showFullScreen()
         elif active.touch:

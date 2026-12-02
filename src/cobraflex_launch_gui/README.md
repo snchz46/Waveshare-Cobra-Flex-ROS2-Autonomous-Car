@@ -3,7 +3,9 @@
 Qt window to launch and observe the stack: it lists the launch files of all
 active workspaces, edits their arguments, starts and stops them with a log
 panel per launch, and draws the ROS graph (nodes and topics) and the TF tree
-live.
+live. It also starts the layers of the robot in order, records topics with
+`ros2 bag` and lists the ROS 2 and Gazebo processes still alive, including
+those that earlier runs left behind.
 
 ```bash
 ros2 run cobraflex_launch_gui launch_gui
@@ -28,6 +30,15 @@ ros2 run cobraflex_launch_gui launch_gui
 | **Launches** | One card per launch file: description, state, PID, uptime. The arrow expands the equivalent `ros2 launch` command, the arguments and the presets. The lower panel shows the output of the selected launch, filtered by level and text; **Hide** collapses it and the **Logs** button of a card opens it again |
 | **ROS Graph** | Nodes and topics of the live graph. A click on an element highlights its connections and shows the publishers, subscribers, types and the corresponding `ros2 node info`, `ros2 topic echo` and `ros2 topic hz` commands. The −, + and **Fit** buttons in the corner of the drawing set the zoom, as do the wheel and a double click |
 | **TF Tree** | Frames received on `/tf` and `/tf_static`, with the rate of each transform and a diagnosis at the bottom |
+| **System** | Topic recorder and live instances (see [System tab](#system-tab)) |
+
+On its right, the header shows the warnings (orphaned processes, mock mode),
+the voltage of the motor battery, the number of running launches and
+**Stop motion** (see [Robot controls](#robot-controls)).
+
+A footer under every tab credits the author and shows the version of the
+package and its licence. On the touch screen the same lines close the list of
+launches instead, so that they take no height from the 600 px of the screen.
 
 Graph colours: an amber topic has no publisher or no subscriber; a red node
 shares its name with another node. In the TF tree, red marks a frame with more
@@ -72,6 +83,15 @@ only refine declared arguments (options, help text and the `step` of the − and
 + buttons); an outdated entry cannot add an argument that the file does not
 declare.
 
+`layer` places a launch of the physical robot in its layer, in start order:
+1 bringup (`cobraflex_bringup`, and its parts `cobraflex_description` and
+`cobraflex_driver`), 2 sensors (`cobraflex_sensors`), 3 application
+(`cobraflex_automatic`, `cobraflex_lane_keeper`, `cobraflex_mapping`,
+`object_detection`). The list shows these launches in the sections
+**Layer 1 · Bringup**, **Layer 2 · Sensors** and **Layer 3 · Application**,
+before the package sections, instead of under their package; the touch
+detail adds the layer to the tag line.
+
 The `cobraflex_lab` packages get the `Lab` tag.
 
 Per-user data, in `~/.config/cobraflex_launch_gui/`:
@@ -80,6 +100,42 @@ Per-user data, in `~/.config/cobraflex_launch_gui/`:
 | --- | --- |
 | `state.json` | Favourites and presets saved with **+ Save current** (right click to delete) |
 | `launches.yaml` | Same format as `config/launches.yaml`; its entries take precedence |
+
+## Run in order
+
+Three fields of `launches.yaml` describe how the launches of the robot depend
+on each other:
+
+| Field | Meaning |
+| --- | --- |
+| `requires` | Launches that must run first; `"a \| b"` accepts either |
+| `conflicts` | Launches that cannot run at the same time; checked in both directions |
+| `ready_topics` | Topics that need a publisher before the next launch of a sequence starts |
+
+Two conflicts need no declaration: two launches with `moves_robot` (both
+publish `/cmd_vel`) and two launches that start Gazebo. Whether a launch starts
+Gazebo is read from the file, as an include of `gz_sim.launch.py`,
+`gazebo.launch.py` or `gazebo_mesh.launch.py`; `starts_gazebo` overrides the
+detection.
+
+When **Run** finds a requirement missing, a conflict running or, for a launch
+that starts Gazebo, Gazebo processes left over from earlier runs (orphaned or
+started from a terminal), a dialog lists them and offers three choices:
+
+- **Run in order** stops the conflicts, kills the leftover Gazebo processes,
+  starts each missing requirement and waits until it is ready, then starts the
+  launch. A requirement is ready once it has run for 2 s and every one of its
+  `ready_topics` has a publisher; the sequence gives up after 60 s per step.
+- **Run anyway** starts the launch as it is.
+- **Cancel** starts nothing.
+
+For example, `cobraflex_mapping` with nothing running starts
+`cobraflex_bringup` and waits for `/cobraflex/battery`, which only appears once
+the serial port has opened, then `cobraflex_sensors` until `/scan` and
+`/zed/zed_node/odom` have a publisher, and then the mapping. Each step is
+reported in a notification. A step that fails ends the sequence and leaves
+running what has already started; **Stop** of a launch of the sequence, or
+**Stop all**, cancels it.
 
 ## Stopping processes
 
@@ -97,6 +153,65 @@ otherwise the launches, which run in sessions of their own, would keep running.
 A process that exits with an error while the launch is still active is flagged
 on the card ("1 process(es) died") together with the last error line.
 
+## Robot controls
+
+**Battery.** The header shows the voltage published by the serial driver on
+`/cobraflex/battery`. The pack measures 12.6 V when full; at 10.5 V or less
+the indicator turns amber and reads `low`, the point at which
+[docs/3_ROBOT_OPERATION.md](../../docs/3_ROBOT_OPERATION.md) asks for a
+recharge. Without a reading for 5 s the indicator is hidden: the driver is not
+running or the robot is not reachable.
+
+**Stop motion.** The red button, always visible, stops every running launch
+with `moves_robot` and publishes zero velocities on `/cmd_vel` every 100 ms
+until those launches have exited (at least 1.5 s, at most 10 s). Layers 1 and
+2 keep running, so the next application starts without bringing the robot up
+again. If another node still publishes on `/cmd_vel` afterwards, for example
+a teleoperation started from a terminal, a notification names it.
+
+Stop motion is not an emergency stop: it depends on the window, on ROS and on
+the Wi-Fi link to the Jetson. The driver also stops the motors on its own
+0.5 s after the last `/cmd_vel` (`cmd_timeout`). Lifting the robot and
+switching off the chassis remain the stops that depend on no software
+([safety rules](../../docs/3_ROBOT_OPERATION.md#10-safety-rules)).
+
+## System tab
+
+**Recorder.** The buttons at the top choose a set of topics and **Record**
+runs `ros2 bag record` with it. Each recording is written to a new directory,
+`~/bags/<date>_<time>_<set>`; `COBRAFLEX_BAG_DIR` changes the parent
+directory. While it runs, the tab shows its duration, size and path; **Stop**
+sends SIGINT, like Ctrl-C, so that `ros2 bag` closes the file properly.
+Closing the window also stops the recordings. The sets are the `recordings`
+entries of `launches.yaml`: a name, a help line and either a list of `topics`
+or `all: true` (`ros2 bag record -a`). A `recordings` list in the per-user
+file replaces that of the package.
+
+**Live instances.** The tab lists the ROS 2 and Gazebo processes of the
+current user, read from `/proc` and grouped by instance: a `ros2 launch`,
+`ros2 run` or `ros2 bag` command, a `gz sim` server or client, RViz, or a node
+without a parent of these kinds. Each instance shows its PID, age, CPU use
+and processes, and a badge with its origin:
+
+| Badge | Origin | Action |
+| --- | --- | --- |
+| `ORPHAN` | Its parent has exited and it now hangs from `systemd` or `init`; nothing will stop it | **Kill** |
+| `TERMINAL` | Started outside this window, from a terminal or another program | **Kill** |
+| `THIS WINDOW` | A launch or recording of this window | **Stop**, as on its card |
+| `DAEMON` | The `ros2` CLI daemon, harmless | None |
+
+**Kill** sends SIGTERM to every process of the instance and SIGKILL 3 s later
+to those still alive; orphaned `gz sim` servers often ignore SIGTERM.
+**Kill orphans** does the same with every orphan at once. Both ask for
+confirmation first.
+
+An orphaned `gz sim` server keeps its simulation running, and its Gazebo
+topics and services mix with those of the next Gazebo launch, which then
+starts with errors. The window therefore checks for orphans every 5 s, also
+while another tab is open (every 2 s while the System tab is visible), and
+shows an amber `N orphan(s)` badge in the header, with `Gazebo` when one of
+them is a Gazebo process. A click on the badge opens the System tab.
+
 ## Shortcuts
 
 | Key | Action |
@@ -104,7 +219,7 @@ on the card ("1 process(es) died") together with the last error line.
 | `Ctrl+K` | Command palette: start or stop a launch by name (also the **Search** button) |
 | `/` | Search the list of launches |
 | `Ctrl+R` / `Ctrl+E` | Start / stop the selected launch |
-| `Ctrl+1` .. `Ctrl+3` | Switch tab |
+| `Ctrl+1` .. `Ctrl+4` | Switch tab |
 | `F11` | Full screen |
 
 ## Appearance
@@ -120,10 +235,10 @@ widgets read the same values.
 
 | Colour | Use |
 | --- | --- |
-| Signal red (`c_signal`) | Single accent: active tab, **Stop**, **Stop all**, failures |
+| Signal red (`c_signal`) | Single accent: active tab, **Stop**, **Stop all**, **Stop motion** (filled), failures |
 | Green (`c_go`) | **Run** and **Retry** |
 | Black (`c_tyre`) | Text, selection, active filters, command and log panels |
-| Amber (`c_amber`) | Warnings: mock mode, `ROS_DOMAIN_ID`, stop in progress, topics without publisher or subscriber, stale transforms |
+| Amber (`c_amber`) | Warnings: mock mode, `ROS_DOMAIN_ID`, orphaned processes, low battery, stop in progress, topics without publisher or subscriber, stale transforms |
 
 No other element carries colour, and every state also carries a word
 (`running`, `stopping…`, `failed`), so the window reads without colour vision.
@@ -168,7 +283,8 @@ Without `--fullscreen`, the touch density opens the window maximised.
 | Arguments: buttons for an enum of up to three options and − / + for a number | Changing a value without a keyboard. The step is one unit of the last decimal of the default value, or `step` in `launches.yaml`; a number of four or more digits (baud rates, ports) stays a text field |
 | Presets before the arguments | They set several values with one tap |
 | Press and hold for 1 s to start a launch with `moves_robot` | An accidental tap does not set the car moving. Stopping is still one tap, and the command palette opens the detail of these launches instead of starting them |
-| Environment strip, header and Stop all inside the tab bar | The screen is 600 px high. Of the environment strip, only the `ROS_DOMAIN_ID` warning remains, when it is 0 or not set |
+| Header, battery, Stop all and Stop motion inside the tab bar | The screen is 600 px high. The tabs use short names, search is an icon and the count of running launches is left out |
+| Warnings (`ROS_DOMAIN_ID` 0 or not set, orphans, mock mode) in a strip under the tab bar, shown only while there is one | They do not fit in the tab bar beside the tabs and the buttons |
 | Scrolling by dragging with the finger (`QScroller`) | Without it, the list only scrolls with the scroll bar |
 | Selection of a row on release | A drag that starts on a row does not select it |
 | Graph bar without search and without the rqt_graph and RViz buttons | They need a keyboard or a window of their own |
@@ -195,6 +311,9 @@ with its Qt 5 plugin installed is enough.
 - **Robot launch files.** The `Hardware` cards start the local drivers of the
   machine on which the window runs. On the lab PC they fail for lack of a
   serial port; they are run on the Jetson.
+- **Live instances.** Only processes of the current user are listed, and only
+  those recognised as ROS 2 or Gazebo by their command line. A process started
+  by another user or with `sudo` does not appear.
 - **Platform.** Real runs require Linux (`setsid`, `/proc`). The `--mock` mode
   works on any system.
 - **Layout.** The graph is laid out with Graphviz (`dot`). Without Graphviz, a

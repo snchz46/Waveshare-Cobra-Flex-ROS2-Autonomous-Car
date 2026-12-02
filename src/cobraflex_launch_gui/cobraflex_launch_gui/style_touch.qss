@@ -8,9 +8,10 @@ QPushButton#chip, QPushButton#presetPill, QPushButton#presetSave {
     min-height: ${ctl_chip}; padding-top: 0; padding-bottom: 0;
 }
 QPushButton#cardStar { min-height: ${ctl_s}; }
-QPushButton#btnStopAll, QPushButton#btnSearch {
+QPushButton#btnStopAll, QPushButton#btnSearch, QPushButton#btnStopMotion {
     min-height: ${ctl_l}; padding-top: 0; padding-bottom: 0;
 }
+QPushButton#orphanBadge { min-height: ${ctl_xs}; padding-top: 0; padding-bottom: 0; }
 QPushButton#paletteClose {
     min-height: ${ctl_s}; min-width: ${ctl_s}; padding-top: 0; padding-bottom: 0;
     font-size: ${fs_small};
