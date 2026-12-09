@@ -1,4 +1,4 @@
-<h1 align="center">Waveshare Cobra Flex — ROS 2 Autonomous Driving Lab</h1>
+<h1 align="center">Waveshare Cobra Flex AMR — ROS 2 Autonomous Driving Lab</h1>
 
 <p align="center">
   <i>ROS 2 software stack for a 1:14 four-wheel skid-steer robot: digital twin,<br>

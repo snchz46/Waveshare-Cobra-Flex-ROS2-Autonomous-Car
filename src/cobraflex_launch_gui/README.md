@@ -370,11 +370,24 @@ with its Qt 5 plugin installed is enough.
 ## Development without ROS
 
 ```bash
-pip install PyQt5 PyYAML
+pip install PyQt5 PyYAML   # not on the Jetson (arm64), see below
 cd src/cobraflex_launch_gui
 python3 -m cobraflex_launch_gui --mock --workspace ../..
 python3 -m cobraflex_launch_gui --mock --workspace ../.. --density touch   # as on the car
 ```
+
+PyPI provides PyQt5 as binary wheels for x86-64 and macOS, not for Linux on
+arm64. On the Jetson, `pip install PyQt5` therefore builds PyQt5 from the
+source distribution, and the build fails, for example with an error about
+`packaging.licenses`. The Jetson uses the apt packages instead:
+
+```bash
+sudo apt install python3-pyqt5 python3-yaml graphviz
+```
+
+All three are declared as `exec_depend` in `package.xml`, so `rosdep install`
+in the workspace also installs them
+([1_INSTALLATION.md](../../docs/1_INSTALLATION.md#build-1)).
 
 ## Separate package
 

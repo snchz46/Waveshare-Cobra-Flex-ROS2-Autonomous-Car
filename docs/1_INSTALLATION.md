@@ -355,15 +355,48 @@ git clone https://github.com/stereolabs/zed-ros2-wrapper.git
 release for the exact L4T version of the Jetson; the installer aborts on any
 other L4T version ([ZED SDK downloads](https://www.stereolabs.com/developers/release),
 [installation on Jetson](https://www.stereolabs.com/docs/installation/jetson)).
-The default branch of the wrapper targets the latest ZED SDK; versions for
-older SDK releases are listed on its
-[releases page](https://github.com/stereolabs/zed-ros2-wrapper/releases).
+The SDK is installed before the first `colcon build`. The default branch of
+the wrapper targets the latest ZED SDK; the minimum version is the one
+requested in its `zed_components/CMakeLists.txt`, 5.0.7 in December 2026
+(`find_package(ZED 5.0.7 REQUIRED)`). Verified combination: ZED SDK 5.6.1 for
+L4T 36.4 with the default branch of the wrapper (release 5.6).
 
 ```bash
 cat /etc/nv_tegra_release                          # L4T version, e.g. 36.4
 sudo apt install -y zstd
 chmod +x ZED_SDK_Tegra_L4T36.4_vX.Y.Z.zstd.run     # file downloaded for that L4T version
 ./ZED_SDK_Tegra_L4T36.4_vX.Y.Z.zstd.run -- silent  # space between "--" and "silent"
+ls /usr/local/zed/zed-config.cmake                 # must exist before colcon build
+```
+
+Without the SDK, `zed_components` stops in CMake with
+`Could not find a package configuration file provided by "ZED" (requested
+version 5.0.7) with any of the following names: ZEDConfig.cmake
+zed-config.cmake`. The installer writes `zed-config.cmake` to
+`/usr/local/zed`; the error therefore means that the SDK is not installed or
+that its installation was aborted. colcon then stops the remaining packages
+as well and reports them as aborted or not processed, for example
+`sllidar_ros2`, `cobraflex_safety_msgs` and the GUI packages. The build is
+started again after the installation of the SDK.
+
+**SDK older than the wrapper.** An installed SDK older than the minimum
+version produces `Could not find a configuration file for package "ZED" that
+is compatible with requested version "5.0.7"` instead. If the newest ZED SDK
+for the installed L4T version is older than the minimum version of the default
+branch, the wrapper in `src/zed-ros2-wrapper` is checked out at the release
+for that SDK
+([releases page](https://github.com/stereolabs/zed-ros2-wrapper/releases)).
+Each release accepts the SDK from a minimum version up to its own major and
+minor version; outside that range, the node stops at start-up with
+`This version of the ZED ROS2 wrapper is designed to work with ZED SDK …`.
+The release for an SDK therefore has the same major and minor version. Its
+tag is `vX.Y.Z` from release 5.2 on and `humble-vX.Y.Z` before; after the
+checkout, rosdep and the build run again ([Build](#build-1)):
+
+```bash
+cd ~/ros2_ws/src/zed-ros2-wrapper
+git fetch --tags
+git checkout vX.Y.Z   # major and minor version of the installed SDK
 ```
 
 **Dependencies of the wrapper.** `zed_wrapper` depends on packages from apt
@@ -373,8 +406,9 @@ as `ros-humble-zed-msgs` and `ros-humble-zed-description`), `nmea_msgs`,
 `geographic_msgs`, `diagnostic_updater`, `robot_localization`, `backward_ros`,
 `image_transport_plugins` and `nlohmann-json3-dev`. When rosdep has not
 installed them, `zed_components` stops in CMake with
-`Could not find a package configuration file provided by "nlohmann_json"`,
-`"nmea_msgs"` or `"zed_msgs"`.
+`Could not find a package configuration file provided by "nlohmann_json"` or
+`"nmea_msgs"`; the same message for `"zed_msgs"` is only a CMake warning and
+precedes the error for `"nmea_msgs"`.
 
 **Serial links.** Access to the serial links of the ESP32-S3 and of the LiDAR
 requires membership in the `dialout` group:
@@ -517,30 +551,48 @@ source /opt/ros/humble/setup.bash
 export GZ_VERSION=harmonic
 rosdep update
 rosdep install --from-paths src --ignore-src -r -y
+# last line: "#All required rosdeps installed successfully"
 MAKEFLAGS="-j2" colcon build --symlink-install --parallel-workers 1 \
   --cmake-args -DCMAKE_BUILD_TYPE=Release
 source install/setup.bash
 echo "source ~/ros2_ws/install/setup.bash" >> ~/.bashrc
 ```
 
-- rosdep also installs the dependencies of the hardware packages and of
-  `ros_gz`, which are now part of `src/`. Its output ends without
-  `ERROR: the following rosdeps failed to install`; with `-r` it continues
-  after errors, which then appear only later as CMake errors. `404 Not Found`
-  in its output indicates the expired key
+- `rosdep update` and `rosdep install` run immediately before the first
+  build, after [Hardware dependencies](#hardware-dependencies) and
+  [Gazebo Harmonic on the robot](#gazebo-harmonic-on-the-robot) have added
+  `zed-ros2-wrapper`, `sllidar_ros2` and `ros_gz` to `src/`, and again
+  whenever sources are added to `src/` or checked out at another release.
+  rosdep installs only the dependencies of the packages that are in `src/`
+  when it runs.
+- A complete run of rosdep ends with `#All required rosdeps installed
+  successfully` and prints no line that starts with `ERROR:`. With `-r`, it
+  continues after errors: keys that cannot be resolved are reported at the
+  start (`ERROR: the following packages/stacks could not have their rosdep
+  keys resolved`), and the run still ends with the success line; failed apt
+  installations end the output with
+  `ERROR: the following rosdeps failed to install`. The missing packages then
+  appear only later as CMake errors, for example for `"nmea_msgs"` in
+  `zed_components` ([Hardware dependencies](#hardware-dependencies)).
+  `404 Not Found` in the output indicates the expired key
   ([ROS 2 Humble](#ros-2-humble)).
 - `rosdep update` refreshes the rosdep index; with an old index, keys such as
   `zed_description` cannot be resolved.
 - No keys are skipped: `ros_gz_sim` and `ros_gz_bridge` are in `src/` and
   `--ignore-src` excludes them. Without `ros_gz` in `src/`, rosdep would
   install the Fortress bridge from the ROS repository.
-- `--parallel-workers 1` and `MAKEFLAGS="-j2"` limit the build to two compiler
-  processes; the full build takes considerably longer than on the lab PC.
-  With `MAKEFLAGS="-j1"`, the memory use is lowest.
+- On the Jetson, the workspace is built only with this `colcon build`
+  command, not with the plain `colcon build --symlink-install` of the lab PC:
+  without the limits, colcon builds several packages at once, each with one
+  compiler process per core, and the build runs out of memory as described
+  under **Memory**. `--parallel-workers 1` and `MAKEFLAGS="-j2"` limit the
+  build to two compiler processes; the full build takes considerably longer
+  than on the lab PC. With `MAKEFLAGS="-j1"`, the memory use is lowest.
 - `CMAKE_BUILD_TYPE=Release` follows the build instructions of the ZED
   wrapper.
-- A single package is rebuilt with `--packages-select <package>`; the
-  complete compiler output is shown with `--event-handlers console_direct+`.
+- A single package is rebuilt with the same command and
+  `--packages-select <package>`; the complete compiler output is shown with
+  `--event-handlers console_direct+`.
 
 ### Object detection runtime
 
@@ -734,7 +786,8 @@ Bring-up of the platform and the sensors, and the connection to the lab PC:
 | --- | --- | --- |
 | `apt update`: `EXPKEYSIG F42ED6FBAB17C654` for `packages.ros.org`; apt or rosdep: `404 Not Found` for `ros-humble-…` | Expired ROS signing key; apt keeps the old package index | Migration to `ros2-apt-source` ([ROS 2 Humble](#ros-2-humble)) |
 | rosdep: `Cannot locate rosdep definition for [zed_description]` | Old rosdep index | `rosdep update` |
-| `zed_components`: `Could not find a package configuration file provided by "nlohmann_json"`, `"nmea_msgs"` or `"zed_msgs"` | rosdep not run, or failed on apt errors | `rosdep install` as in [Build](#build-1); its output without `failed to install` |
+| `zed_components`: `Could not find a package configuration file provided by "ZED" (requested version 5.0.7)`; colcon aborts the other packages | ZED SDK not installed before the build: `/usr/local/zed/zed-config.cmake` missing | ZED SDK for the L4T version ([Hardware dependencies](#hardware-dependencies)), `ls /usr/local/zed/zed-config.cmake`, then the build again; if the newest SDK for the L4T version is older than the requested one, the wrapper release for that SDK |
+| `zed_components`: `Could not find a package configuration file provided by "nmea_msgs"` (after a warning for `"zed_msgs"`) or `"nlohmann_json"` | rosdep not run before the build, or failed on apt errors | `rosdep update` and `rosdep install` as in [Build](#build-1); last line `#All required rosdeps installed successfully`, no `ERROR:` line before it |
 | `package 'joint_state_publisher' not found`, or another `exec_depend` of `cobraflex` | `~/ros2_ws` is not the repository; rosdep did not see the project packages | [Repository](#repository-1) |
 | `Package 'sllidar_ros2' not found` after a build | Build stopped by another package, or workspace not sourced | Fix the failing package or `colcon build --packages-up-to sllidar_ros2`; `source install/setup.bash` |
 | No `/dev/ttyUSB0`; `sllidar_node`: `Error, unexpected error, code: 80008004` | LiDAR connected with the 5 V power cable or a charge-only cable | Micro-USB data cable; `lsusb \| grep 10c4:ea60` ([LiDAR setup](#lidar-setup)) |
