@@ -387,7 +387,7 @@ sudo apt install python3-pyqt5 python3-yaml graphviz
 
 All three are declared as `exec_depend` in `package.xml`, so `rosdep install`
 in the workspace also installs them
-([1_INSTALLATION.md](../../docs/1_INSTALLATION.md#build-1)).
+([1_INSTALLATION.md](../../docs/1_INSTALLATION.md#11-build)).
 
 ## Separate package
 

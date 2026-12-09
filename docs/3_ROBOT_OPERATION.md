@@ -88,7 +88,7 @@ on it; teleoperation, avoidance and lane keeping do not.
 | Area | Floor free of people and cables; a box or stand that lifts the wheels off the ground for the first motion test |
 
 PC and robot run different ROS 2 releases. Conditions for their communication:
-[1_INSTALLATION.md](1_INSTALLATION.md#interoperability-of-humble-and-jazzy).
+[1_INSTALLATION.md](concepts/09_multi_machine_networking.md#ros-2-releases-of-the-pc-and-the-robot).
 
 ---
 
@@ -115,7 +115,7 @@ not in this repository, which is public. Fields of the card:
 | Login | `<user>` and password |
 | Domain | `ROS_DOMAIN_ID` (`<id>`), 1 to 101, never 0, different for every robot |
 | Chassis port | Serial device of the driver board, default `/dev/ttyACM1` |
-| LiDAR | Model, A2M8 or A2M12; with an A2M12, `export COBRAFLEX_LIDAR_MODEL=a2m12` in `~/.bashrc` of the robot ([1_INSTALLATION.md](1_INSTALLATION.md#lidar-setup)) |
+| LiDAR | Model, A2M8 or A2M12; with an A2M12, `export COBRAFLEX_LIDAR_MODEL=a2m12` in `~/.bashrc` of the robot ([1_INSTALLATION.md](1_INSTALLATION.md#7-lidar)) |
 | Lab PC | PC paired with the robot |
 | Network | Lab Wi-Fi name |
 
@@ -151,7 +151,7 @@ Simulation terminals follow a different rule ([§8](#8-simulation)).
 
 After a change to the repository, the workspace is updated and built again on
 both machines, on the robot with the memory limits of the Jetson
-([1_INSTALLATION.md](1_INSTALLATION.md#build-1)).
+([1_INSTALLATION.md](1_INSTALLATION.md#11-build)).
 
 [PC]
 
@@ -473,7 +473,7 @@ Mini, with the position of each detection from the depth map
 ([`cobraflex_detection`](../src/cobraflex_detection/README.md)). It publishes no
 `/cmd_vel` and runs alongside any application of §7.1 to §7.5. Requirements:
 layers 1 and 2 running, and the model with its TensorRT engine in `~/models`
-of the robot ([1_INSTALLATION.md](1_INSTALLATION.md#object-detection-runtime-1)).
+of the robot ([1_INSTALLATION.md](1_INSTALLATION.md#12-object-detection-model)).
 
 [C3]
 
@@ -624,10 +624,10 @@ The search proceeds layer by layer: network, layer 1, layer 2, application.
 | TF errors *extrapolation into the future* on the PC only | Clock offset between PC and robot | `chronyc tracking` on both; clock synchronisation in [09](concepts/09_multi_machine_networking.md) |
 | Nav2 does not start: map not found | Wrong path, or `~` in `map:=` | Absolute path with `$HOME` |
 | AMCL pose wrong, robot drives into walls | Inaccurate initial pose | Set *2D Pose Estimate* again until scan and map walls coincide |
-| [PC] A Nav2 action client fails against Nav2 on the robot | `nav2_msgs` differs between Jazzy (PC) and Humble (robot) | *2D Goal Pose* in RViz; action clients run on the robot ([1_INSTALLATION.md](1_INSTALLATION.md#interoperability-of-humble-and-jazzy)) |
+| [PC] A Nav2 action client fails against Nav2 on the robot | `nav2_msgs` differs between Jazzy (PC) and Humble (robot) | *2D Goal Pose* in RViz; action clients run on the robot ([1_INSTALLATION.md](concepts/09_multi_machine_networking.md#ros-2-releases-of-the-pc-and-the-robot)) |
 | `No module named 'cage'` | Component that requires the thesis repository | [§7.8](#78-components-not-operable-from-this-repository-alone) |
 | `object_detector` exits with `model not found` | Model not copied to the robot, or another path | `ls ~/models`; `model:=` ([§7.6](#76-object-detection)) |
-| `object_detector` exits: the engine could not be deserialized | Engine built by another TensorRT release (JetPack update) or on another machine | Rebuild it with `trtexec` on this Jetson ([1_INSTALLATION.md](1_INSTALLATION.md#object-detection-runtime-1)) |
+| `object_detector` exits: the engine could not be deserialized | Engine built by another TensorRT release (JetPack update) or on another machine | Rebuild it with `trtexec` on this Jetson ([1_INSTALLATION.md](1_INSTALLATION.md#12-object-detection-model)) |
 | `object_detector` runs, `/detections` stays empty | Image topic of another wrapper release, or nothing in view that the model knows | `ros2 topic list \| grep zed_node`; `image_topic:=` and `camera_info_topic:=` |
 | `object_detector` warns `no depth map within depth_max_age` | Depth map not published by the wrapper | `ros2 topic hz /zed/zed_node/depth/depth_registered` on the robot; `depth.publish_depth_map` in the wrapper configuration |
 

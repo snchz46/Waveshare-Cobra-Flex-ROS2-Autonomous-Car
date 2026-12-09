@@ -148,7 +148,7 @@ driven along the scene with the teleoperation window. The model is not part
 of the repository; its export, by default to `~/models/yolo11n.onnx`, and the
 ONNX Runtime installation are described in the
 [README of the package](../src/cobraflex_detection/README.md#model) and in
-[1_INSTALLATION.md](1_INSTALLATION.md#object-detection-runtime).
+[1_INSTALLATION.md](1_INSTALLATION.md#5-object-detection-runtime).
 
 | Topic | Content |
 | --- | --- |

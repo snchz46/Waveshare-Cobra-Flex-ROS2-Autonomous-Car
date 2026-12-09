@@ -98,12 +98,51 @@ several robots on one channel. Compressed RGB and lane images require about
 4. **Uniform RMW.** One DDS implementation and one shared DDS configuration on
    all machines. The distributions differ, Jazzy on the PCs and Humble on the
    robots; conditions for the communication across the two releases:
-   [1_INSTALLATION.md](../1_INSTALLATION.md#interoperability-of-humble-and-jazzy).
+   [ROS 2 releases of the PC and the robot](#ros-2-releases-of-the-pc-and-the-robot).
 5. **DDS bound to the lab interface** on PCs connected to another network as
    well (CycloneDDS `NetworkInterface`, Fast DDS interface allowlist); that
    interface has no default gateway.
 6. **Clock synchronisation** with chrony against one machine on the lab
    network.
+
+### ROS 2 releases of the PC and the robot
+
+The lab PCs run ROS 2 Jazzy (Ubuntu 24.04), the robots ROS 2 Humble (JetPack 6,
+Ubuntu 22.04). Nodes of both releases form one graph under these conditions:
+
+| Condition | Setting |
+| --- | --- |
+| Same RMW implementation | Fast DDS (`rmw_fastrtps_cpp`), the default of both releases: `RMW_IMPLEMENTATION` unset on both machines, or set to the same value |
+| Same domain | Identical `ROS_DOMAIN_ID` ([3_ROBOT_OPERATION.md §4.1](../3_ROBOT_OPERATION.md#41-environment-of-each-terminal)) |
+| Same repository version | The same commit built on both machines; each generates the messages of `cobraflex_safety_msgs` from its own copy ([§4.2](../3_ROBOT_OPERATION.md#42-software-update)) |
+| Same interface definition | Standard message types are identical in both releases: `/cmd_vel` (`geometry_msgs/Twist`), `/scan`, camera images, `/tf`, `/map`, `/initialpose`, `/goal_pose` |
+
+`nav2_msgs` differs between the releases: the result of the action
+`NavigateToPose`, for example, is empty in Humble and carries an error code and
+message in Jazzy. Programs that use the Nav2 actions, such as
+`nav2_simple_commander` scripts, run on the machine of Nav2; from the PC, goals
+are set with the RViz tools *2D Pose Estimate* and *2D Goal Pose*.
+
+| Item | Lab PC, Jazzy | Robot, Humble |
+| --- | --- | --- |
+| `ROS_DISTRO` | `jazzy` | `humble` |
+| Nav2 parameters | `nav2_params_jazzy.yaml` | `nav2_params.yaml` |
+| Gazebo–ROS bridge | `ros-jazzy-ros-gz` | `ros_gz`, branch `humble`, built from source against Gazebo Harmonic |
+| `GZ_VERSION` | Not required | `harmonic` |
+
+`navigation.launch.py` selects the Nav2 parameter file from `ROS_DISTRO`. The
+Jazzy file uses the plugin names of Jazzy, has no `plugin_lib_names` and adds
+the sections `collision_monitor` and `docking_server`; a change to one file is
+applied to the other.
+
+**Outlook.** The robots remain on JetPack 6 (Humble, supported until May 2027)
+and the lab PCs on Ubuntu 24.04 (Jazzy, until May 2029). JetPack 7.2 (Jetson
+Linux 39.2) brings the Orin family to Ubuntu 24.04; with Jazzy on the Jetsons,
+both machines run one release, the differences above no longer apply and the
+Gazebo bridge is installed from apt. The migration requires reflashing every
+Jetson (JetPack 7.2 is installed from an ISO image via USB; the Orin Nano
+Developer Kit has no SD card image for it), a ZED SDK release for L4T 39.x and
+a retest of the CSI lane camera. No JetPack release is based on Ubuntu 26.04.
 
 ### Kernel settings for lossy links
 
@@ -129,7 +168,7 @@ sudo sysctl -w net.core.rmem_max=2147483647
   `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` (Humble: `ROS_LOCALHOST_ONLY=1`).
 - **Robot nodes visible, Nav2 actions from the PC fail.** The interfaces of
   `nav2_msgs` differ between Jazzy and Humble
-  ([1_INSTALLATION.md](../1_INSTALLATION.md#interoperability-of-humble-and-jazzy)).
+  ([ROS 2 releases](#ros-2-releases-of-the-pc-and-the-robot)).
 - **TF extrapolation errors on the PC only.** Clock offset between robot and
   PC.
 
