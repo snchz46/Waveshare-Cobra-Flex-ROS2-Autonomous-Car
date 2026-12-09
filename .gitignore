@@ -3,6 +3,15 @@ build/
 install/
 log/
 
+# Third-party repositories that docs/1_INSTALLATION.md clones into src/ on the
+# robot (Hardware dependencies, Gazebo Harmonic on the robot). `git add` in a
+# workspace that holds them records each one as a gitlink without a
+# .gitmodules entry: new clones of this repository then receive an empty
+# directory, and `git submodule` fails.
+src/sllidar_ros2/
+src/zed-ros2-wrapper/
+src/ros_gz/
+
 # Python cache
 __pycache__/
 *.py[cod]
