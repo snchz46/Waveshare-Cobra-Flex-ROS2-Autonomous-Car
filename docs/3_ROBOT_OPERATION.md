@@ -149,10 +149,21 @@ Simulation terminals follow a different rule ([§8](#8-simulation)).
 
 ### 4.2 Software update
 
-After a change to the repository, on both machines:
+After a change to the repository, the workspace is updated and built again on
+both machines, on the robot with the memory limits of the Jetson
+([1_INSTALLATION.md](1_INSTALLATION.md#build-1)).
+
+[PC]
 
 ```bash
 cd ~/ros2_ws && git pull && colcon build --symlink-install
+```
+
+[C4]
+
+```bash
+cd ~/ros2_ws && git pull && MAKEFLAGS="-j2" colcon build --symlink-install \
+  --parallel-workers 1 --cmake-args -DCMAKE_BUILD_TYPE=Release
 ```
 
 ---
