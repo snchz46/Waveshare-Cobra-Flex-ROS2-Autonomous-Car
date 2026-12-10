@@ -461,7 +461,8 @@ The repository is the ROS 2 workspace root. It contains `src/`, and
     │   │   ├── lidar_avoidance_node.py      # /scan -> /cmd_vel avoidance
     │   │   ├── lane_keeper_node.py          # CSI camera lane keeping (hardware)
     │   │   ├── lane_keeper_gazebo_node.py   # CV + pure-pursuit lane keeping (sim)
-    │   │   └── scan_min_range_node.py       # 0.15 m LiDAR minimum range on /scan (sim)
+    │   │   ├── scan_min_range_node.py       # 0.15 m LiDAR minimum range on /scan (sim)
+    │   │   └── traffic_scenario_node.py     # Moving vehicles of traffic_objects.world (sim)
     │   ├── config/                  # EKF, SLAM Toolbox, Nav2, gz bridge, ZED
     │   ├── launch/                  # Bringup, sensors, Gazebo, mapping, navigation
     │   ├── maps/                    # Saved occupancy grids (gitignored)

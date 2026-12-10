@@ -100,6 +100,10 @@ launches:
     tags: [Sim]
     description: "Point cloud from the simulated ZED Mini depth image; included by gazebo (depth_cloud:=true)"
 
+  cobraflex/traffic_scenario:
+    tags: [Sim]
+    description: "Moving vehicles of traffic_objects.world; requires that world running, included by object_detection_gazebo (traffic:=true)"
+
   safety_cage/lane_following:
     tags: [RL]
     description: "PD baseline under the safety cage in Gazebo; requires the cage library of the thesis repository"
@@ -214,7 +218,9 @@ launches:
 
   cobraflex_detection/object_detection_gazebo:
     tags: [Sim]
-    description: "Gazebo with traffic_objects.world, the object detector and RViz"
+    description: "Gazebo with traffic_objects.world, moving vehicles, the object detector and RViz"
+    presets:
+      - {name: static scene, args: {traffic: "false"}}
 
   # --- Tools --------------------------------------------------------------
   cobraflex_teleop_gui/teleop_gui:

@@ -1,0 +1,63 @@
+# Moving vehicles of worlds/traffic_objects.world, driven by
+# traffic_scenario_node (launch/traffic_scenario.launch.py).
+#
+# Road: 6 m x 0.6 m, from x = -1 to x = 5. Lane centres: y = -0.15 (right
+# lane, travelled towards +x) and y = 0.15 (left lane, travelled towards -x).
+# A vehicle drives from x_start to x_end, positions of its centre, and is then
+# placed back at x_start; the first run starts from its pose in the world
+# file. The robot starts at (0, -0.15) in object_detection_gazebo.launch.py,
+# behind car_ahead and clear of the path of suv_oncoming.
+#
+# half_length and half_width repeat the collision boxes of the world file
+# (0.40 x 0.17 m and 0.46 x 0.19 m); a change of a box goes into both files.
+traffic_scenario:
+  ros__parameters:
+    world_name: traffic_objects
+    vehicles: [car_ahead, suv_oncoming]
+
+    # Ground-truth pose of the robot (OdometryPublisher of urdf/robot.gazebo).
+    robot_odom_topic: /odom_truth
+    # Circumscribed radius of the robot footprint with the V5.1 body, as in
+    # nav2_params.yaml: the robot is a disc of this radius for the checks.
+    robot_radius: 0.152
+    # Free distance, in m, kept between the front of a vehicle and the robot.
+    stop_gap: 0.30
+    # Age, in s, after which a pose counts as unknown; the vehicles then hold.
+    pose_timeout: 1.0
+
+    control_rate: 20.0
+    max_acceleration: 0.5      # m/s^2
+    # Lane keeping: yaw rate = -heading_gain * heading error
+    #                          - lateral_gain * lateral error,
+    # error dynamics e'' + heading_gain e' + lateral_gain v e = 0; damping
+    # ratio 1.1 at 0.10 m/s and 0.9 at 0.15 m/s.
+    lateral_gain: 8.0          # rad/s per m
+    heading_gain: 2.0          # 1/s
+    max_yaw_rate: 1.0          # rad/s
+
+    # Placement with the set_pose service of the world, through the gz CLI.
+    spawn_z: 0.006             # road surface: road box at z = 0.001, 0.01 m thick
+    service_timeout_ms: 3500   # as in cobraflex_rl, which uses the same CLI call
+    start_tolerance: 0.05      # m; distance from the start pose that ends a placement
+    settle_timeout: 2.0        # s; a placement not visible in the odometry by then is repeated
+    retry_delay: 2.0           # s
+
+    # Ahead of the robot, in its lane, moving away from it.
+    car_ahead:
+      lane_y: -0.15
+      direction: 1
+      speed: 0.10
+      x_start: 1.3
+      x_end: 4.5
+      half_length: 0.20
+      half_width: 0.085
+
+    # Oncoming in the left lane; passes the robot at the start of the road.
+    suv_oncoming:
+      lane_y: 0.15
+      direction: -1
+      speed: 0.15
+      x_start: 4.5
+      x_end: -0.6
+      half_length: 0.23
+      half_width: 0.095

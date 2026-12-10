@@ -8,8 +8,9 @@ the files that implement them.
 | Robot description | Links, joints, inertial, collision and visual properties | [`urdf/`](../../src/cobraflex/urdf/) |
 | Gazebo plugins | DiffDrive, OdometryPublisher, LiDAR, cameras, IMU | [`urdf/robot.gazebo`](../../src/cobraflex/urdf/robot.gazebo) |
 | Worlds | SDF worlds with lane textures and obstacles | [`worlds/`](../../src/cobraflex/worlds/README.md) |
-| ROS bridge | Gazebo ↔ ROS 2 topic mapping | [`config/gz_bridge.yaml`](../../src/cobraflex/config/gz_bridge.yaml) |
+| ROS bridge | Gazebo ↔ ROS 2 topic mapping | [`config/gz_bridge.yaml`](../../src/cobraflex/config/gz_bridge.yaml); vehicles of `traffic_objects.world`: [`config/gz_bridge_traffic.yaml`](../../src/cobraflex/config/gz_bridge_traffic.yaml) |
 | LiDAR minimum range | 0.15 m minimum range of the RPLIDAR A2M8, applied between the bridge (`scan_gz`) and `/scan` | [`cobraflex/scan_min_range_node.py`](../../src/cobraflex/cobraflex/scan_min_range_node.py) |
+| Moving vehicles | Dynamic vehicles of `traffic_objects.world` (`VelocityControl`, `OdometryPublisher`), driven along their lanes and placed back with `set_pose` | [`cobraflex/traffic_scenario_node.py`](../../src/cobraflex/cobraflex/traffic_scenario_node.py), [`config/traffic_objects_scenario.yaml`](../../src/cobraflex/config/traffic_objects_scenario.yaml) |
 | Spawning | Robot spawn and bridge start-up | [`launch/gazebo.launch.py`](../../src/cobraflex/launch/gazebo.launch.py), [`launch/gazebo_mesh.launch.py`](../../src/cobraflex/launch/gazebo_mesh.launch.py) |
 
 ## Procedure for model changes

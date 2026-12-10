@@ -22,7 +22,7 @@ def generate_launch_description():
     depth_cloud = LaunchConfiguration("depth_cloud")
 
     # Default world: closed maze room for the SLAM and Nav2 exercises; the
-    # spawn pose below (origin) lies in its start hall. The former default,
+    # default spawn pose (origin) lies in its start hall. The former default,
     # obstacles.world, remains available through world:=<path>.
     world_path = os.path.join(package_share, "worlds", "maze.world")
     urdf_path = os.path.join(package_share, "urdf", "my_robot_gazebo.urdf")
@@ -72,8 +72,14 @@ def generate_launch_description():
             "robot_description",
             "-name",
             "cobraflex_robot",
+            "-x",
+            LaunchConfiguration("spawn_x"),
+            "-y",
+            LaunchConfiguration("spawn_y"),
             "-z",
-            "0.2",
+            LaunchConfiguration("spawn_z"),
+            "-Y",
+            LaunchConfiguration("spawn_yaw"),
         ],
         output="screen",
     )
@@ -150,6 +156,29 @@ def generate_launch_description():
                 "use_sim_time",
                 default_value="true",
                 description="Use simulation time if true.",
+            ),
+            # Same names as in gazebo_mesh.launch.py. object_detection_gazebo
+            # of cobraflex_detection sets spawn_y to the right lane of
+            # traffic_objects.world.
+            DeclareLaunchArgument(
+                "spawn_x",
+                default_value="0.0",
+                description="Robot spawn X position in Gazebo.",
+            ),
+            DeclareLaunchArgument(
+                "spawn_y",
+                default_value="0.0",
+                description="Robot spawn Y position in Gazebo.",
+            ),
+            DeclareLaunchArgument(
+                "spawn_z",
+                default_value="0.2",
+                description="Robot spawn Z position in Gazebo; the robot drops onto the ground.",
+            ),
+            DeclareLaunchArgument(
+                "spawn_yaw",
+                default_value="0.0",
+                description="Robot spawn yaw in radians.",
             ),
             DeclareLaunchArgument(
                 "depth_cloud",

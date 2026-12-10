@@ -79,6 +79,11 @@ ros2 launch cobraflex_detection object_detection_gazebo.launch.py
 ros2 launch cobraflex_teleop_gui teleop_gui.launch.py max_linear:=0.2   # drive through the scene
 ```
 
+The robot starts in the right lane. Two of the vehicles move: one ahead in
+the same lane, moving away, and one oncoming in the left lane
+([traffic scenario of cobraflex](../cobraflex/README.md#traffic-scenario-in-simulation));
+`traffic:=false` keeps the scene static.
+
 Robot, with layers 1 and 2 running
 ([3_ROBOT_OPERATION.md](../../docs/3_ROBOT_OPERATION.md#76-object-detection)):
 

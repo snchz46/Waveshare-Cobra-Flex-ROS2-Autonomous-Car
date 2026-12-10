@@ -4,11 +4,14 @@ Object detection in Gazebo: traffic_objects.world, the robot and the detector.
 Starts gazebo.launch.py of cobraflex on worlds/traffic_objects.world (straight
 road with scaled vehicles and stop signs), without its own RViz and without
 the depth point cloud, which the detector does not use; then the detector with
-platform:=sim and RViz with rviz/object_detection.rviz.
+platform:=sim and RViz with rviz/object_detection.rviz. With traffic:=true,
+the default, traffic_scenario.launch.py of cobraflex moves two of the
+vehicles: one ahead of the robot in its lane, moving away, and one oncoming
+in the left lane.
 
-The robot stands still at the start of the road with the first vehicle and
-the first stop sign in view of the ZED Mini; the teleoperation window drives
-it along the scene:
+The robot starts in the right lane at the start of the road, (0, -0.15), with
+the first vehicle and the first stop sign in view of the ZED Mini; the
+teleoperation window drives it along the scene:
 
     ros2 launch cobraflex_teleop_gui teleop_gui.launch.py max_linear:=0.2
 
@@ -20,6 +23,7 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 
@@ -37,7 +41,17 @@ def generate_launch_description():
             "world": LaunchConfiguration("world"),
             "rviz": "false",
             "depth_cloud": "false",
+            # Centre of the right lane of traffic_objects.world. At y = 0 the
+            # body of the robot would reach into the path of the oncoming
+            # vehicle.
+            "spawn_y": "-0.15",
         }.items(),
+    )
+    traffic = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            os.path.join(cobraflex_share, "launch", "traffic_scenario.launch.py")
+        ),
+        condition=IfCondition(LaunchConfiguration("traffic")),
     )
     detector = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
@@ -72,7 +86,14 @@ def generate_launch_description():
                 default_value="true",
                 description="Open RViz with the detection layout.",
             ),
+            DeclareLaunchArgument(
+                "traffic",
+                default_value="true",
+                description="Move two of the vehicles (traffic_scenario.launch.py of "
+                            "cobraflex); false keeps the scene static.",
+            ),
             gazebo,
+            traffic,
             detector,
         ]
     )

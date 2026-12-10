@@ -114,6 +114,7 @@ setup(
             "lane_keeper_node = cobraflex.lane_keeper_node:main",
             "lane_keeper_gazebo_node = cobraflex.lane_keeper_gazebo_node:main",
             "scan_min_range_node = cobraflex.scan_min_range_node:main",
+            "traffic_scenario_node = cobraflex.traffic_scenario_node:main",
         ],
     },
 )

@@ -107,6 +107,49 @@ with a near clip of 0.15 m that sector would become transparent.
 | `input_topic` | Gazebo scan; default `scan_gz` |
 | `output_topic` | Published scan; default `scan` |
 
+### Traffic scenario in simulation
+
+`traffic_scenario_node` moves the dynamic vehicles of `traffic_objects.world`:
+`car_ahead`, ahead of the robot in the right lane, and `suv_oncoming`, in the
+left lane in the opposite direction. Each vehicle carries the gz-sim systems
+`VelocityControl`, which imposes the body-frame twist received on
+`/model/<name>/cmd_vel`, and `OdometryPublisher`, which reports its world pose
+on `/model/<name>/odometry`. The node drives each vehicle along its lane from
+`x_start` to `x_end` and places it back at `x_start` with the `set_pose`
+service of the world.
+
+A vehicle stops while the robot (`/odom_truth`, a disc of radius
+`robot_radius`) is in its path, from the centre of the vehicle to `stop_gap`
+ahead of its front: the velocity is imposed at every physics step, so a
+vehicle that did not stop would push the robot aside. A vehicle is placed
+back only when the robot is clear of its body at the start pose and of the
+path from there. All vehicles hold while a pose is older than
+`pose_timeout`. `VelocityControl` has no timeout and keeps the last command.
+The node sends zero velocities on exit only while its ROS context is still
+valid; otherwise the vehicles keep moving, and a restarted node places back
+every vehicle found past the end of its run.
+
+```bash
+ros2 launch cobraflex traffic_scenario.launch.py   # next to a running traffic_objects.world
+```
+
+`object_detection_gazebo.launch.py` of `cobraflex_detection` includes it
+(`traffic:=false` keeps the scene static) and spawns the robot in the right
+lane with `spawn_y:=-0.15` of `gazebo.launch.py`. Lanes, runs and speeds are
+set in `config/traffic_objects_scenario.yaml`; `config/gz_bridge_traffic.yaml`
+bridges the topics of the vehicles, separately from `gz_bridge.yaml`.
+
+| Parameter | Description |
+| --- | --- |
+| `vehicles` | Model names; each has a block with `lane_y`, `direction` (`1` towards +x, `-1` towards -x), `speed`, `x_start`, `x_end`, `half_length` and `half_width` |
+| `robot_odom_topic` | Ground-truth pose of the robot; default `/odom_truth` |
+| `robot_radius` | Radius of the disc that represents the robot; default `0.152` m |
+| `stop_gap` | Free distance kept ahead of a vehicle; default `0.30` m |
+| `pose_timeout` | Age after which a pose counts as unknown and the vehicles hold; default `1.0` s |
+| `max_acceleration` | Limit of the speed ramp; default `0.5` m/s² |
+| `lateral_gain`, `heading_gain`, `max_yaw_rate` | Lane keeping of the vehicles; defaults `8.0`, `2.0`, `1.0` |
+| `spawn_z` | Height at which `set_pose` places a vehicle, the road surface; default `0.006` m |
+
 ## Launch files
 
 | Function | Command |
@@ -118,6 +161,7 @@ with a near clip of 0.15 m that sector would become transparent.
 | Mapping in simulation | `ros2 launch cobraflex mapping.launch.py` |
 | Mapping on hardware | `ros2 launch cobraflex cobraflex_mapping.launch.py` |
 | Autonomous navigation in simulation | `ros2 launch cobraflex navigation.launch.py` |
+| Moving vehicles in `traffic_objects.world` | `ros2 launch cobraflex traffic_scenario.launch.py` |
 
 Navigation requires a saved map ([maps/README.md](maps/README.md)) and uses
 `config/nav2_params.yaml`, configured with the geometry of the robot
@@ -144,3 +188,4 @@ Executables registered in `setup.py`; they are the only valid ones for
 | `lane_keeper_node` | `cobraflex.lane_keeper_node` |
 | `lane_keeper_gazebo_node` | `cobraflex.lane_keeper_gazebo_node` |
 | `scan_min_range_node` | `cobraflex.scan_min_range_node` |
+| `traffic_scenario_node` | `cobraflex.traffic_scenario_node` |

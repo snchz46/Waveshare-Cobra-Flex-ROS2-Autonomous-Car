@@ -142,9 +142,12 @@ ros2 launch cobraflex_teleop_gui teleop_gui.launch.py max_linear:=0.2
 ```
 
 The launch file starts `gazebo.launch.py` on `traffic_objects.world` (straight
-road with vehicles at 1:10 and stop signs at 1:5, from Gazebo Fuel), the
-detector with `platform:=sim` and RViz with the detection layout. The robot is
-driven along the scene with the teleoperation window. The model is not part
+road with vehicles at 1:10 and stop signs at 1:5, from Gazebo Fuel) with the
+robot in the right lane, the traffic scenario, the detector with
+`platform:=sim` and RViz with the detection layout. The traffic scenario moves
+two of the vehicles, one ahead of the robot in its lane and one oncoming in
+the left lane; `traffic:=false` keeps the scene static. The robot is driven
+along the scene with the teleoperation window. The model is not part
 of the repository; its export, by default to `~/models/yolo11n.onnx`, and the
 ONNX Runtime installation are described in the
 [README of the package](../src/cobraflex_detection/README.md#model) and in
@@ -220,7 +223,7 @@ through unchanged.
 | `complex_b_gaps` | Lane-line dropouts |
 | `complex_b_particles` | Debris and stains on the road |
 | `straight_road.world` | Controller step responses |
-| `traffic_objects.world` | Vehicles and stop signs; object detection (`object_detection_gazebo.launch.py`) |
+| `traffic_objects.world` | Vehicles and stop signs, two of the vehicles moving; object detection (`object_detection_gazebo.launch.py`) |
 | `empty.world` | Ground plane only; URDF bring-up |
 
 Complete list and texture-generation scripts:

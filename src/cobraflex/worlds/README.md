@@ -43,10 +43,31 @@ the degradation level, is the result of interest.
 | `maze.world` | Closed 5.9 m x 4.7 m room divided into a maze (start hall, 1.1 m corridors, 0.8 m door, column, crate); default of `gazebo.launch.py`; SLAM and Nav2 |
 | `obstacles.world` | Open obstacle course; SLAM and Nav2 with `gazebo.launch.py world:=<path>` |
 | `straight_road.world` | Straight two-segment road; controller step responses |
-| `traffic_objects.world` | Straight road with vehicles (1:10) and stop signs (1:5) from Gazebo Fuel; test scene of `cobraflex_detection` |
+| `traffic_objects.world` | Straight road with vehicles (1:10) and stop signs (1:5) from Gazebo Fuel; test scene of `cobraflex_detection`. `car_ahead` and `suv_oncoming` are dynamic and move while `traffic_scenario.launch.py` runs |
 | `road_carpet.world` | Single road plane |
 | `empty.world` | Ground plane and physics only; URDF bring-up |
 | `test_world.sdf` | Test environment with 14 models |
+
+## Moving vehicles
+
+The two dynamic vehicles of `traffic_objects.world` are driven by
+`traffic_scenario_node`
+([cobraflex README](../README.md#traffic-scenario-in-simulation)). A further
+vehicle requires:
+
+1. A model that is not static, with an `<inertial>`, a frictionless box
+   collision whose base lies on the model origin, and the systems
+   `VelocityControl` and `OdometryPublisher` on the topics
+   `/model/<name>/cmd_vel` and `/model/<name>/odometry`, as in `car_ahead`.
+   The transform topic of `OdometryPublisher` remains `/model/<name>/pose`
+   and is not bridged, so that the robot keeps sole ownership of
+   `odom -> base_footprint`.
+2. Both topics in `config/gz_bridge_traffic.yaml`.
+3. The name in `vehicles` and a block of the same name in
+   `config/traffic_objects_scenario.yaml`, with `half_length` and
+   `half_width` equal to half the dimensions of the collision box.
+
+The vehicles do not yield to each other; each lane carries one vehicle.
 
 ## Textures
 

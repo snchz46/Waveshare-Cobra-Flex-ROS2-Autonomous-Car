@@ -1,0 +1,34 @@
+# Topics of the moving vehicles of traffic_objects.world, bridged by a second
+# parameter_bridge in launch/traffic_scenario.launch.py. gz_bridge.yaml serves
+# every world and does not carry them.
+#
+# Each vehicle carries VelocityControl and OdometryPublisher (see the world
+# file). The transform that OdometryPublisher also publishes, on
+# /model/<name>/pose, is deliberately not bridged: in simulation the
+# ground-truth OdometryPublisher of the robot is the only publisher of
+# odom -> base_footprint on ROS tf, and the vehicles are not part of the TF
+# tree.
+
+- ros_topic_name: "/model/car_ahead/cmd_vel"
+  gz_topic_name: "/model/car_ahead/cmd_vel"
+  ros_type_name: "geometry_msgs/msg/Twist"
+  gz_type_name: "gz.msgs.Twist"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/model/car_ahead/odometry"
+  gz_topic_name: "/model/car_ahead/odometry"
+  ros_type_name: "nav_msgs/msg/Odometry"
+  gz_type_name: "gz.msgs.Odometry"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/model/suv_oncoming/cmd_vel"
+  gz_topic_name: "/model/suv_oncoming/cmd_vel"
+  ros_type_name: "geometry_msgs/msg/Twist"
+  gz_type_name: "gz.msgs.Twist"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/model/suv_oncoming/odometry"
+  gz_topic_name: "/model/suv_oncoming/odometry"
+  ros_type_name: "nav_msgs/msg/Odometry"
+  gz_type_name: "gz.msgs.Odometry"
+  direction: GZ_TO_ROS
